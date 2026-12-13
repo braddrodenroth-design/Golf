@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lefty Caddie</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c1f14">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0c1f14;--card:#13301f;--line:#24503a;--ink:#eef5ee;--dim:#9db8a5;--acc:#ffd400;--bad:#ff5a4e;--ok:#4ade80;--blue:#7cc4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0}
+h2{font-size:17px;margin:18px 0 8px}
+main{max-width:560px;margin:0 auto;padding:0 12px}
+section[hidden]{display:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#08160e;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{background:none;border:0;color:var(--dim);font:600 14px system-ui;min-height:60px}
+nav button.on{color:var(--acc)}
+button{font:600 16px system-ui;border-radius:10px;min-height:46px;padding:8px 14px;border:0;background:var(--acc);color:#111}
+button.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.lnk{background:none;color:var(--blue);min-height:36px;padding:4px 0}
+input,select,textarea{font:16px system-ui;background:#0a1a11;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=number]{width:100%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.row>button{flex:1 1 140px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:6px 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.chips button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.dim{color:var(--dim);font-size:14px}
+.big{font-size:30px;font-weight:700}
+.tm{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--acc);color:#111;padding:10px 16px;border-radius:10px;font-weight:600;z-index:9}
+.banner{background:#3a2a00;border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+/* bag */
+.club .cr{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.club .nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.club label{font-size:13px;color:var(--dim);display:block}
+.club .nm{font-weight:700;width:100%}
+.club .io{display:flex;gap:6px;align-items:center}
+.club .st{margin-top:8px;font-size:14px;color:var(--dim)}
+.club .st b{color:var(--ink)}
+.club.off{opacity:.55}
+svg text{fill:var(--dim);font:12px system-ui}
+/* log */
+.clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.clubs button{min-height:44px;padding:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px}
+.clubs button.on{background:var(--acc);color:#111}
+.shot{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.shot button{min-height:32px;padding:2px 10px}
+/* caddie */
+.pick{border-left:4px solid var(--acc)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl td:last-child{text-align:right}
+/* course */
+.yd{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;text-align:center;gap:6px;margin:6px 0}
+.yd .c{font-size:56px;font-weight:800;line-height:1}
+.yd .s{font-size:20px;color:var(--dim)}
+.yd small{display:block;font-size:12px;color:var(--dim)}
+.holebar{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center}
+.holebar b{font-size:20px}
+#map{height:320px;border-radius:12px;margin:8px 0}
+.leaflet-container{background:#08160e}
+.gps{font-size:13px;color:var(--dim)}
+/* coach */
+#stage{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:120px}
+#v{display:block;width:100%;height:auto}
+#c{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;left:8px;top:8px;right:8px;display:flex;justify-content:space-between;gap:8px;font-size:14px;pointer-events:none}
+#hud span{background:#000a;padding:4px 8px;border-radius:8px}
+#cue{margin:10px 0;padding:12px 14px;background:var(--card);border-left:4px solid var(--acc);border-radius:8px;font-size:18px;min-height:52px}
+details{background:var(--card);border-radius:10px;padding:8px 12px;margin:10px 0}
+summary{font-weight:600;min-height:36px;padding-top:6px}
+#set label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+#set input,#set select{width:140px}
+#set input[type=checkbox]{width:22px}
+.scroll{overflow-x:auto}
+.ctbl{border-collapse:collapse;font-size:13px;width:100%}
+.ctbl th,.ctbl td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ctbl th:last-child,.ctbl td:last-child{text-align:left}
+.bad{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="title">Bag</h1><label class="tm"><input type="checkbox" id="tourn"> Tournament</label></header>
+<main>
+
+<!-- BAG -->
+<section id="p-bag">
+<p class="dim">Type the carry and total you know for each club. Once a club has 5 logged shots, the caddie uses your logged numbers instead.</p>
+<div id="bagList"></div>
+<div class="row"><button class="alt" id="addClub">Add a club</button></div>
+<h2>Backup</h2>
+<p class="dim">Your data lives on this phone only. Export a backup now and then.</p>
+<div class="row"><button class="alt" id="exp">Export backup</button><button class="alt" id="imp">Import backup</button></div>
+<input type="file" id="impIn" accept="application/json,.json" hidden>
+</section>
+
+<!-- LOG -->
+<section id="p-log" hidden>
+<div class="card">
+<div class="chips" id="srcChips"></div>
+<h2>Club</h2>
+<div class="clubs" id="logClubs"></div>
+<h2>Carry (yards)</h2>
+<input type="number" inputmode="numeric" id="lgCarry" placeholder="e.g. 156" class="big">
+<h2>Finished left or right of target: <span id="lrTxt">on line</span></h2>
+<div class="row" style="align-items:center;flex-wrap:nowrap">
+<button class="alt" id="lrL" style="flex:0 0 56px" aria-label="One yard more left">◀</button>
+<input type="range" id="lgLR" min="-40" max="40" step="1" value="0" aria-label="Yards left or right">
+<button class="alt" id="lrR" style="flex:0 0 56px" aria-label="One yard more right">▶</button>
+</div>
+<h2>Contact</h2><div class="chips" id="ctChips"></div>
+<h2>Shape</h2><div class="chips" id="shChips"></div>
+<h2>Note</h2><input id="lgNote" placeholder="Optional" style="width:100%">
+<div class="row"><button id="saveShot">Save shot</button></div>
+</div>
+<h2>Recent shots</h2>
+<div id="recent"></div>
+</section>
+
+<!-- COURSE -->
+<section id="p-course" hidden>
+<div id="crsStart">
+<div class="card">
+<h2 style="margin-top:0">Start a round at Bradshaw Farm</h2>
+<div class="dim">Front nine</div><div class="chips" id="n1Chips"></div>
+<div class="dim" style="margin-top:10px">Back nine</div><div class="chips" id="n2Chips"></div>
+<div class="dim" style="margin-top:10px">Course handicap today (from the GHIN app, for net double bogey)</div>
+<input type="number" inputmode="numeric" id="chIn" placeholder="e.g. 14" style="width:120px">
+<div class="row"><button id="startRound">Start round</button></div>
+</div>
+<h2>Putting (last 10 rounds)</h2><div id="puttStats" class="card"></div>
+<h2>Past rounds</h2><div id="pastRounds"></div>
+<div id="ghinCard" class="card" hidden></div>
+</div>
+<div id="crsLive" hidden>
+<div class="card">
+<div class="holebar"><button class="alt" id="hPrev" aria-label="Previous hole">◀</button><div><b id="hName"></b><div class="gps" id="gpsTxt">Waiting for GPS…</div></div><button class="alt" id="hNext" aria-label="Next hole">▶</button></div>
+<div class="yd"><div><span class="s" id="ydF">–</span><small>front</small></div><div><span class="c" id="ydC">–</span><small>center</small></div><div><span class="s" id="ydB">–</span><small>back</small></div></div>
+<div id="greenMsg" class="dim" style="text-align:center"></div>
+<div id="crsTip" style="text-align:center;margin-top:6px"></div>
+</div>
+<div class="card">
+<div id="pendTxt" class="dim"></div>
+<div class="row"><button id="markBtn">Mark ball</button><button class="alt" id="onGreen">Ball on green</button></div>
+<div id="clubPick" hidden><div class="dim" style="margin-bottom:6px">Which club are you hitting from here?</div><div class="clubs" id="markClubs"></div><div class="row"><button class="alt" id="markCancel">Cancel</button></div></div>
+<h2>This hole</h2><div id="holeShots"></div>
+</div>
+<div class="card" id="puttCard">
+<h2 style="margin-top:0">Score</h2>
+<div class="dim">Par (saved for this hole)</div>
+<div class="chips" id="parChips"></div>
+<div class="dim" style="margin-top:8px">Hole handicap from the scorecard (1–18, optional)</div>
+<input type="number" inputmode="numeric" id="holeHcp" min="1" max="18" placeholder="e.g. 7" style="width:120px">
+<div class="dim" style="margin-top:8px">Your score</div>
+<div class="chips" id="scoreChips"></div>
+<p id="scoreTotal" style="margin:8px 0 0"></p>
+<h2>Putts</h2>
+<div class="chips" id="puttChips"></div>
+<h2>First putt length (feet)</h2>
+<input type="number" inputmode="numeric" id="firstPutt" placeholder="Optional, e.g. 18">
+<p class="dim" id="puttTotal"></p>
+</div>
+<div class="card">
+<h2 style="margin-top:0">Green spots</h2>
+<p class="dim">Stand on the middle of the green after you hole out and tap Save center. Each visit is averaged in, so it sharpens week by week.</p>
+<div class="row"><button class="alt" id="gC">Save center here</button></div>
+<div class="row"><button class="alt" id="gF">Set front here</button><button class="alt" id="gB">Set back here</button></div>
+<div class="row"><button class="alt" id="mapBtn">Show map</button></div>
+<div id="mapWrap" hidden>
+<div id="map"></div>
+<div class="dim" id="pickTxt">Tap the map to pick a spot.</div>
+<div class="row"><button class="alt" id="pC">Set as center</button><button class="alt" id="pF">Set as front</button><button class="alt" id="pB">Set as back</button></div>
+</div>
+</div>
+<div class="row"><button class="alt" id="endRound">End round</button></div>
+</div>
+</section>
+
+<!-- CADDIE -->
+<section id="p-caddie" hidden>
+<div id="cadLive">
+<div class="card">
+<h2 style="margin-top:0">Yards to target</h2>
+<input type="number" inputmode="numeric" id="cdY" placeholder="e.g. 152" class="big">
+<h2>Uphill (+) / downhill (−), yards</h2>
+<input type="number" inputmode="numeric" id="cdE" value="0">
+<h2>Wind</h2><div class="chips" id="wdChips"></div>
+<h2>Lie</h2><div class="chips" id="lieChips"></div>
+</div>
+<div id="cadOut"></div>
+<p class="dim">Wind and lie adjustments are rules of thumb: into the wind +10%, downwind −5%, heavy rough +7%, fairway bunker +5%.</p>
+</div>
+<div id="cadTourn" hidden></div>
+</section>
+
+<!-- SWING -->
+<section id="p-coach" hidden>
+<div id="coachOff" class="banner" hidden>Tournament mode is on, so the swing coach is off. Under USGA Rule 4.3 you can't review swing analysis during a competition round.</div>
+<div id="coachOn">
+<div class="chips" id="handChips" style="margin-bottom:6px"></div>
+<div class="chips" id="viewChips" style="margin-bottom:6px"></div>
+<div class="chips" id="clubChips" style="margin-bottom:8px"></div>
+<div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas>
+<div id="hud"><span id="state">Tap Start</span><span id="fps"></span></div></div>
+<div id="cue">Set your phone face-on at chest height, 8–11 ft away, whole body in frame.</div>
+<div class="row"><button id="start">Start range session</button><button id="file" class="alt">Test with a video</button></div>
+<div class="row"><button id="again" class="alt">Repeat last cue</button><button id="reset" class="alt">Re-lock address</button></div>
+<div class="row"><button id="ballBtn" class="alt">Mark ball on screen</button></div>
+<p class="dim">Face-on: the app looks for the ball when your address locks. If it misses, tap Mark ball, then tap the ball on the video.</p>
+<input id="fileIn" type="file" accept="video/*" hidden>
+<details><summary>Swing settings and thresholds</summary><div id="set"></div>
+<p class="dim">Inches are scaled from the distance between your hip joints, so set “hip joint width” once by comparing a swing here with your GolfTEC video.</p></details>
+<div class="scroll"><table class="ctbl"><thead><tr><th>#</th><th>Club</th><th>Tempo</th><th>Cue</th><th>Details</th></tr></thead><tbody id="clog"></tbody></table></div>
+<p class="dim" id="cavg"></p>
+</div>
+</section>
+</main>
+
+<nav>
+<button data-p="bag" class="on">Bag</button>
+<button data-p="log">Log</button>
+<button data-p="course">Course</button>
+<button data-p="caddie">Caddie</button>
+<button data-p="coach">Swing</button>
+</nav>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;
+function toast(t){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2200)}
+
+// ================= DATA =================
+const KEY='lefty-caddie-v1';
+const DEFBAG=['Driver','3 wood','5 wood','Hybrid','4 iron','5 iron','6 iron','7 iron','8 iron','9 iron','PW','GW','SW','LW'].map((n,i)=>({id:'c'+i,name:n,carry:null,total:null,on:true}));
+let D={bag:DEFBAG,shots:[],tourn:{on:false,snap:null,start:null},greens:{},rounds:[],cur:null,holeInfo:{},ch:null};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.bag)&&Array.isArray(s.shots))D={...D,...s}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone')}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1))};
+const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2};
+const clubById=id=>D.bag.find(c=>c.id===id);
+
+// Stats from the last 40 shots of a club. Shots logged in tournament mode are left out until the mode is turned off.
+// Carry comes from range/typed shots; GPS course shots give total distance (with roll) and left/right.
+function stats(c){
+ const all=D.shots.filter(s=>s.club===c.id&&!s.tm);
+ const sh=all.filter(s=>s.carry>0).slice(-40);
+ const n=sh.length,cs=sh.map(s=>s.carry);
+ const ls=all.filter(s=>s.lr!=null).slice(-40).map(s=>s.lr);
+ const ct=all.filter(s=>s.total>0&&!(s.carry>0)).slice(-40).map(s=>s.total);
+ const lc=n?med(cs):null;
+ let use=null,src=null;
+ if(n>=5){use=lc;src='logged'}else if(c.carry){use=c.carry;src='known'}else if(n){use=lc;src='logged'}
+ return{n,logCarry:lc,carrySd:sd(cs),lrN:ls.length,lrMean:ls.length?mean(ls):null,lrSd:sd(ls),use,src,
+  courseN:ct.length,courseTotal:ct.length?med(ct):null,shots:all.filter(s=>(s.carry||s.total)>0).slice(-40)};
+}
+const lrText=v=>v==null?'':Math.abs(v)<1?'on line':`${Math.abs(v).toFixed(0)} yd ${v>0?'right':'left'}`;
+
+// ================= TABS =================
+const TITLES={bag:'Bag',log:'Log shot',course:'Bradshaw Farm',caddie:'Caddie',coach:'Swing'};
+let tab='bag';
+function show(p){
+ if(tab==='coach'&&p!=='coach')window.stopCoach&&window.stopCoach();
+ if(p!=='course')stopWatch();
+ tab=p;
+ for(const k in TITLES)$('p-'+k).hidden=k!==p;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+ $('title').textContent=TITLES[p];
+ if(p==='bag')renderBag();if(p==='log')renderLog();if(p==='course')renderCourse();if(p==='caddie')renderCaddie();if(p==='coach')renderCoachGate();
+ scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
+
+// ================= BAG =================
+function statLine(c,s){
+ const parts=[];
+ if(s.n)parts.push(`<b>${s.n}</b> carry shot${s.n>1?'s':''} · median <b>${Math.round(s.logCarry)}</b>${s.carrySd?` ±${Math.round(s.carrySd)}`:''}`);
+ if(s.courseN)parts.push(`On course: <b>${s.courseN}</b> GPS shot${s.courseN>1?'s':''} · median <b>${Math.round(s.courseTotal)}</b> total`);
+ if(s.lrN)parts.push(`Avg miss ${lrText(s.lrMean)}${s.lrSd?` (±${Math.round(s.lrSd)})`:''}`);
+ if(!s.n&&!s.courseN)parts.push('No shots logged yet');
+ if(s.use)parts.push(`Caddie uses <b>${Math.round(s.use)}</b> (${s.src})`);
+ return parts.join('<br>');
+}
+function renderBag(){
+ $('bagList').innerHTML=D.bag.map(c=>{const s=stats(c);return `<div class="card club${c.on?'':' off'}" data-id="${esc(c.id)}">
+ <div class="cr"><input class="nm" value="${esc(c.name)}" aria-label="Club name"><label class="io"><input type="checkbox" class="on" ${c.on?'checked':''}> In bag</label></div>
+ <div class="nums"><label>Carry (yd)<input type="number" inputmode="numeric" class="ca" value="${c.carry??''}"></label><label>Total (yd)<input type="number" inputmode="numeric" class="to" value="${c.total??''}"></label></div>
+ <div class="st">${statLine(c,s)}</div>
+ <div class="row" style="margin:4px 0 0">${s.shots.length?'<button class="lnk disp">Show dispersion</button>':''}<button class="lnk del" style="margin-left:auto;color:var(--dim)">Remove</button></div>
+ <div class="dp" hidden></div></div>`}).join('');
+}
+$('bagList').addEventListener('change',e=>{
+ const card=e.target.closest('.club');if(!card)return;const c=clubById(card.dataset.id);if(!c)return;
+ const t=e.target;
+ if(t.classList.contains('nm'))c.name=t.value.trim()||c.name;
+ if(t.classList.contains('on')){c.on=t.checked;card.classList.toggle('off',!c.on)}
+ if(t.classList.contains('ca'))c.carry=t.value===''?null:Math.max(0,Math.round(+t.value));
+ if(t.classList.contains('to'))c.total=t.value===''?null:Math.max(0,Math.round(+t.value));
+ save();card.querySelector('.st').innerHTML=statLine(c,stats(c));
+});
+$('bagList').addEventListener('click',e=>{
+ const card=e.target.closest('.club');if(!card)return;const c=clubById(card.dataset.id);
+ if(e.target.classList.contains('disp')){const dp=card.querySelector('.dp');dp.hidden=!dp.hidden;if(!dp.hidden)dp.innerHTML=dispSvg(stats(c));e.target.textContent=dp.hidden?'Show dispersion':'Hide dispersion'}
+ if(e.target.classList.contains('del')){
+  if(e.target.dataset.sure){D.bag=D.bag.filter(x=>x!==c);save();renderBag()}
+  else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove';e.target.style.color='var(--bad)'}
+ }
+});
+$('addClub').onclick=()=>{D.bag.push({id:'c'+Date.now(),name:'New club',carry:null,total:null,on:true});save();renderBag();
+ const last=[...document.querySelectorAll('.club .nm')].pop();last&&last.focus()};
+
+// Dispersion plot: dots where shots finished, as seen from behind the ball. Box = 1 standard deviation (about 2 in 3 shots).
+function dispSvg(s){
+ const W=320,H=240,P=28,sh=s.shots,dv=x=>x.carry||x.total;
+ const xm=Math.max(15,...sh.map(x=>Math.abs(x.lr||0)+5));
+ const cs=sh.map(dv),lo=Math.min(...cs)-8,hi=Math.max(...cs)+8;
+ const X=v=>P+(v+xm)/(2*xm)*(W-2*P),Y=v=>H-P-(v-lo)/(hi-lo)*(H-2*P);
+ let g=`<line x1="${X(0)}" y1="${P}" x2="${X(0)}" y2="${H-P}" stroke="#24503a" stroke-dasharray="4 4"/>`;
+ const lrs=sh.map(x=>x.lr||0),dsd=sd(cs),lsd=sd(lrs);
+ if(dsd&&lsd){const m=mean(lrs),cx=X(m),cy=Y(mean(cs)),rx=X(m+lsd)-cx,ry=cy-Y(mean(cs)+dsd);g+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#ffd40022" stroke="#ffd400"/>`}
+ g+=sh.map(x=>`<circle cx="${X(x.lr||0)}" cy="${Y(dv(x))}" r="5" fill="${x.src==='course'?'#7cc4ff':'#eef5ee'}" opacity=".85"/>`).join('');
+ g+=`<text x="${P}" y="${H-8}">◀ left ${Math.round(xm)} yd</text><text x="${W-P}" y="${H-8}" text-anchor="end">right ${Math.round(xm)} yd ▶</text>`;
+ g+=`<text x="4" y="${P+4}">${Math.round(hi)}</text><text x="4" y="${H-P}">${Math.round(lo)}</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Shot dispersion">${g}</svg><p class="dim">Distance up the side, left/right along the bottom. White dots: range carry. Blue dots: course GPS total. Yellow oval: where about 2 in 3 shots finish.</p>`;
+}
+
+// backup
+$('exp').onclick=()=>{
+ const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`lefty-caddie-backup-${new Date().toLocaleDateString('en-CA')}.json`;
+ document.body.appendChild(a);a.click();a.remove();toast('Backup saved to Downloads');
+};
+$('imp').onclick=()=>$('impIn').click();
+$('impIn').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const s=JSON.parse(await f.text());if(!Array.isArray(s.bag)||!Array.isArray(s.shots))throw 0;D={bag:s.bag,shots:s.shots,tourn:s.tourn||{on:false},greens:s.greens||{},rounds:s.rounds||[],cur:s.cur||null,holeInfo:s.holeInfo||{},ch:s.ch??null};save();renderBag();syncTourn();toast(`Imported ${D.shots.length} shots`)}
+ catch(err){toast('That file is not a Lefty Caddie backup')}
+ e.target.value='';
+};
+
+// ================= LOG =================
+const SRC=['Range','Course'],CONTACT=['Flush','Thin','Fat','Toe','Heel'],SHAPE=['Straight','Draw','Fade','Hook','Slice','Push','Pull'];
+let L={src:'Range',club:null,contact:'Flush',shape:'Straight'};
+function chips(id,list,key){
+ $(id).innerHTML=list.map(v=>`<button data-v="${v}" class="${L[key]===v?'on':''}">${v}</button>`).join('');
+ $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;L[key]=b.dataset.v;chips(id,list,key)};
+}
+function renderLog(){
+ chips('srcChips',SRC,'src');chips('ctChips',CONTACT,'contact');chips('shChips',SHAPE,'shape');
+ const inBag=D.bag.filter(c=>c.on);
+ if(!inBag.some(c=>c.id===L.club))L.club=null;
+ $('logClubs').innerHTML=inBag.map(c=>`<button data-id="${esc(c.id)}" class="${L.club===c.id?'on':''}">${esc(c.name)}</button>`).join('');
+ lrUpd();renderRecent();
+}
+$('logClubs').onclick=e=>{const b=e.target.closest('button');if(!b)return;L.club=b.dataset.id;renderLog()};
+function lrUpd(){const v=+$('lgLR').value;$('lrTxt').textContent=v===0?'on line':`${Math.abs(v)} yd ${v>0?'right':'left'}`}
+$('lgLR').oninput=lrUpd;
+$('lrL').onclick=()=>{$('lgLR').value=+$('lgLR').value-1;lrUpd()};
+$('lrR').onclick=()=>{$('lgLR').value=+$('lgLR').value+1;lrUpd()};
+$('saveShot').onclick=()=>{
+ const carry=Math.round(+$('lgCarry').value);
+ if(!L.club)return toast('Pick a club first');
+ if(!(carry>0))return toast('Enter the carry in yards');
+ const lr=+$('lgLR').value;
+ D.shots.push({t:Date.now(),club:L.club,src:L.src.toLowerCase(),carry,lr,contact:L.contact,shape:L.shape,note:$('lgNote').value.trim(),tm:D.tourn.on?1:0});
+ save();toast(`Saved ${clubById(L.club).name}: ${carry} yd, ${lrText(lr)}`);
+ $('lgCarry').value='';$('lgLR').value=0;$('lgNote').value='';lrUpd();renderRecent();
+};
+function renderRecent(){
+ const r=D.shots.slice(-15).reverse();
+ $('recent').innerHTML=r.length?r.map(s=>{const c=clubById(s.club);return `<div class="shot"><span><b>${esc(c?c.name:'?')}</b> ${s.carry} yd · ${lrText(s.lr)} · ${esc(s.contact)}, ${esc(s.shape)}${s.note?` · ${esc(s.note)}`:''}<br><span class="dim">${new Date(s.t).toLocaleDateString()} · ${esc(s.src)}${s.tm?' · tournament':''}</span></span><button class="alt" data-t="${s.t}" aria-label="Delete shot">✕</button></div>`}).join(''):'<p class="dim">No shots yet.</p>';
+}
+$('recent').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;D.shots=D.shots.filter(s=>s.t!==+b.dataset.t);save();renderRecent();toast('Shot deleted')};
+
+// ================= CADDIE =================
+const WIND={None:0,Into:.10,Down:-.05},LIE={Fairway:0,'Light rough':0,'Heavy rough':.07,'Fairway bunker':.05,Tee:0};
+let Cd={wind:'None',lie:'Fairway'};
+function cchips(id,obj,key){
+ $(id).innerHTML=Object.keys(obj).map(v=>`<button data-v="${v}" class="${Cd[key]===v?'on':''}">${v}</button>`).join('');
+ $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;Cd[key]=b.dataset.v;cchips(id,obj,key);calc()};
+}
+function renderCaddie(){
+ $('cadLive').hidden=D.tourn.on;$('cadTourn').hidden=!D.tourn.on;
+ if(D.tourn.on){
+  const snap=D.tourn.snap||[];
+  $('cadTourn').innerHTML=`<div class="banner">Tournament mode is on. Club suggestions are off under USGA Rule 4.3. Below is your yardage chart as it stood before the round, which you're allowed to use. Shots you log now are saved but don't change your numbers until you turn tournament mode off.</div>
+  <div class="card"><table class="tbl">${snap.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.carry?r.carry+' yd':'—'}</td></tr>`).join('')}</table></div>`;
+  return;
+ }
+ cchips('wdChips',WIND,'wind');cchips('lieChips',LIE,'lie');calc();
+}
+$('cdY').oninput=calc;$('cdE').oninput=calc;
+function bestClub(pl){
+ const opts=D.bag.filter(c=>c.on).map(c=>({c,s:stats(c)})).filter(o=>o.s.use);
+ opts.sort((a,b)=>Math.abs(a.s.use-pl)-Math.abs(b.s.use-pl));
+ return opts[0]||null;
+}
+function calc(){
+ const y=+$('cdY').value,el=+$('cdE').value||0,out=$('cadOut');
+ if(!(y>0)){out.innerHTML='';return}
+ const pl=Math.round(y*(1+WIND[Cd.wind]+LIE[Cd.lie])+el);
+ const opts=D.bag.filter(c=>c.on).map(c=>({c,s:stats(c)})).filter(o=>o.s.use);
+ if(!opts.length){out.innerHTML='<div class="card">Enter carry numbers on the Bag tab first.</div>';return}
+ opts.sort((a,b)=>Math.abs(a.s.use-pl)-Math.abs(b.s.use-pl));
+ const best=opts[0],s=best.s;
+ const longer=opts.filter(o=>o.s.use>=pl).sort((a,b)=>a.s.use-b.s.use)[0];
+ const shorter=opts.filter(o=>o.s.use<pl).sort((a,b)=>b.s.use-a.s.use)[0];
+ let h=`<div class="card pick"><div class="dim">Plays like</div><div class="big">${pl} yd</div>
+ <h2 style="margin:10px 0 4px">${esc(best.c.name)}</h2>
+ <div>Your carry: <b>${Math.round(s.use)}</b> yd (${s.src==='logged'?`median of ${s.n} logged shots`:'the number you entered'})</div>`;
+ if(s.carrySd&&s.n>=5)h+=`<div>About 2 in 3 shots land within <b>±${Math.round(s.carrySd)}</b> yd long/short and <b>±${Math.round(s.lrSd||0)}</b> yd left/right.</div>`;
+ if(s.lrMean!=null&&s.n>=5&&Math.abs(s.lrMean)>=2)h+=`<div>Your misses average ${lrText(s.lrMean)}, so aim about <b>${Math.round(Math.abs(s.lrMean))} yd ${s.lrMean>0?'left':'right'}</b> of your target.</div>`;
+ if(longer&&shorter&&longer!==shorter&&Math.abs(best.s.use-pl)>3)h+=`<div style="margin-top:8px">You're between <b>${esc(shorter.c.name)}</b> (${Math.round(shorter.s.use)}) and <b>${esc(longer.c.name)}</b> (${Math.round(longer.s.use)}). Take the ${esc(longer.c.name)} if the trouble is short, the ${esc(shorter.c.name)} if it's long.</div>`;
+ if(s.courseN)h+=`<div>On the course this club goes <b>${Math.round(s.courseTotal)}</b> total (median of ${s.courseN} GPS shots).</div>`;
+ if(s.n<5)h+=`<p class="dim">Log ${5-s.n} more ${esc(best.c.name)} shot${5-s.n>1?'s':''} for spread and aim advice.</p>`;
+ out.innerHTML=h+'</div>';
+}
+
+// ================= COURSE (GPS) =================
+const NINES=['Red','White','Blue'],YD=1.09361;
+let N={n1:'Red',n2:'White'};
+function local(a,b){const k=Math.cos(a.lat*Math.PI/180);return{x:(b.lon-a.lon)*111320*k,y:(b.lat-a.lat)*110540}}
+const yds=(a,b)=>{const v=local(a,b);return Math.hypot(v.x,v.y)*YD};
+const keyFor=(n,i)=>i<9?`${n[0]}-${i+1}`:`${n[1]}-${i-8}`;
+const holeKey=i=>keyFor(D.cur.nines,i);
+const infoFor=(n,i)=>{D.holeInfo=D.holeInfo||{};const k=keyFor(n,i);return D.holeInfo[k]||(D.holeInfo[k]={par:4})};
+const holeName=i=>`Hole ${i+1} · ${i<9?D.cur.nines[0]:D.cur.nines[1]} ${i<9?i+1:i-8}`;
+function G(){const k=holeKey(D.cur.hole);return D.greens[k]||(D.greens[k]={})}
+
+// One good GPS fix: listen for a few seconds and average the most accurate readings.
+function fix(ms=4000){return new Promise((res,rej)=>{
+ if(!navigator.geolocation)return rej(new Error('No GPS on this device'));
+ const pts=[];let done=false,id,tm;
+ const fin=()=>{if(done)return;done=true;navigator.geolocation.clearWatch(id);clearTimeout(tm);
+  if(!pts.length)return rej(new Error('No GPS fix yet. Check that location is on.'));
+  pts.sort((a,b)=>a.acc-b.acc);const best=pts.filter(p=>p.acc<=pts[0].acc*1.5);
+  res({lat:mean(best.map(p=>p.lat)),lon:mean(best.map(p=>p.lon)),acc:best[0].acc})};
+ id=navigator.geolocation.watchPosition(p=>{pts.push({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy});
+  if(pts.filter(q=>q.acc<=5).length>=3)fin()},
+  e=>{if(e.code===1&&!done){done=true;clearTimeout(tm);navigator.geolocation.clearWatch(id);rej(new Error('Location is blocked for this site. Allow it in Chrome settings.'))}},
+  {enableHighAccuracy:true,maximumAge:0});
+ // Also use the live reading and a one-off reading, so a fix never waits on a quiet GPS.
+ if(here&&Date.now()-here.t<2000)pts.push({lat:here.lat,lon:here.lon,acc:here.acc});
+ navigator.geolocation.getCurrentPosition(p=>{if(!done)pts.push({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy})},()=>{},{enableHighAccuracy:true,maximumAge:2000,timeout:ms});
+ tm=setTimeout(fin,ms);
+ setTimeout(()=>{if(pts.some(q=>q.acc<=8))fin()},1500); // good enough early: don't make you wait
+})}
+
+// Live yardage only while the Course tab is open and the screen is on.
+let watchId=null,here=null;
+function startWatch(){if(watchId!=null||!navigator.geolocation||!D.cur)return;
+ watchId=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};updYards()},
+  e=>{$('gpsTxt').textContent=e.code===1?'Location is blocked for this site':'GPS unavailable'},{enableHighAccuracy:true,maximumAge:3000})}
+function stopWatch(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWatch();else if(tab==='course')startWatch()});
+
+function updYards(){
+ if(!D.cur)return;const g=G();
+ $('gpsTxt').textContent=here?`GPS ±${Math.round(here.acc*YD)} yd`:'Waiting for GPS…';
+ for(const [k,id] of [['c','ydC'],['f','ydF'],['b','ydB']])$(id).textContent=here&&g[k]?Math.round(yds(here,g[k])):'–';
+ $('greenMsg').textContent=g.c?'':'Green not set yet. Hole out, stand in the middle and tap Save center, or pick it on the map.';
+ let tip='';
+ if(here&&g.c&&!D.tourn.on){const d=Math.round(yds(here,g.c));if(d>=30&&d<=280){const b=bestClub(d);if(b)tip=`Caddie: <b>${esc(b.c.name)}</b> (${Math.round(b.s.use)} carry)`}}
+ $('crsTip').innerHTML=tip;
+ if(pickPt)$('pickTxt').textContent=here?`Picked spot: ${Math.round(yds(here,pickPt))} yd from you`:'Picked spot set';
+ if(map&&!$('mapWrap').hidden)drawMap();
+}
+
+function renderCourse(){
+ const live=!!D.cur;$('crsStart').hidden=live;$('crsLive').hidden=!live;
+ if(!live){nineChips();stopWatch();return}
+ $('hName').textContent=holeName(D.cur.hole);
+ renderPend();renderHoleShots();renderPutts();updYards();startWatch();
+}
+
+// ---- putts ----
+const curRound=()=>D.rounds.find(r=>r.id===D.cur.round);
+function renderPutts(){
+ const r=curRound();if(!r)return;r.holes=r.holes||{};
+ const h=r.holes[D.cur.hole]||{};
+ const inf=infoFor(r.nines,D.cur.hole);
+ $('parChips').innerHTML=[3,4,5].map(n=>`<button data-n="${n}" class="${inf.par===n?'on':''}">Par ${n}</button>`).join('');
+ $('holeHcp').value=inf.hcp??'';
+ const lo=Math.max(1,inf.par-2);
+ $('scoreChips').innerHTML=Array.from({length:inf.par+6-lo},(_,i)=>lo+i).map(n=>`<button data-n="${n}" class="${h.score===n?'on':''}">${n}</button>`).join('');
+ const sc=Object.entries(r.holes).filter(([,x])=>x.score!=null);
+ const gross=sc.reduce((s,[,x])=>s+x.score,0),par=sc.reduce((s,[i])=>s+infoFor(r.nines,+i).par,0),tp=gross-par;
+ $('scoreTotal').innerHTML=sc.length?`Score: <b>${gross}</b> through ${sc.length} (${tp===0?'even':tp>0?'+'+tp:tp})`:'';
+ $('puttChips').innerHTML=[0,1,2,3,4,5].map(n=>`<button data-n="${n}" class="${h.putts===n?'on':''}">${n}</button>`).join('');
+ $('firstPutt').value=h.first??'';
+ const done=Object.values(r.holes).filter(x=>x.putts!=null);
+ $('puttTotal').textContent=done.length?`This round: ${done.reduce((s,x)=>s+x.putts,0)} putts through ${done.length} hole${done.length>1?'s':''}`:'';
+}
+$('puttChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=curRound();r.holes=r.holes||{};
+ const h=r.holes[D.cur.hole]=r.holes[D.cur.hole]||{};const n=+b.dataset.n;h.putts=h.putts===n?null:n;save();renderPutts()};
+const curHole=()=>{const r=curRound();r.holes=r.holes||{};return r.holes[D.cur.hole]=r.holes[D.cur.hole]||{}};
+$('parChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;infoFor(D.cur.nines,D.cur.hole).par=+b.dataset.n;save();renderPutts()};
+$('holeHcp').onchange=()=>{const v=Math.round(+$('holeHcp').value);infoFor(D.cur.nines,D.cur.hole).hcp=v>=1&&v<=18?v:null;save();renderPutts()};
+$('scoreChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=curHole(),n=+b.dataset.n;h.score=h.score===n?null:n;save();renderPutts()};
+
+// ---- GHIN posting summary ----
+// Net double bogey (World Handicap System): the most you can post on a hole is par + 2 + handicap strokes you get there.
+function strokesOn(ch,hcp){if(ch==null||hcp==null)return null;if(ch<=0)return 0;return Math.floor(ch/18)+(hcp<=ch%18?1:0)}
+function ghinHtml(r){
+ const rows=[],txt=[`Bradshaw Farm ${r.nines.join('/')} ${new Date(r.start).toLocaleDateString()}`];
+ let gross=0,adj=0,putts=0,approx=false,n=0;
+ for(let i=0;i<18;i++){const h=(r.holes||{})[i];if(!h||h.score==null)continue;n++;
+  const inf=infoFor(r.nines,i);let st=strokesOn(r.ch,inf.hcp);
+  if(st==null&&r.ch!=null){st=Math.round(r.ch/18);approx=true}
+  const cap=st==null?null:inf.par+2+st,a=cap==null?h.score:Math.min(h.score,cap);
+  gross+=h.score;adj+=a;putts+=h.putts||0;
+  rows.push(`<tr><td>${i+1}</td><td>${inf.par}</td><td>${h.score}</td><td>${h.putts??''}</td><td>${cap??'?'}</td><td class="${a<h.score?'bad':''}">${a}</td></tr>`);
+  txt.push(`Hole ${i+1} (par ${inf.par}): ${h.score}${h.putts!=null?`, ${h.putts} putt${h.putts===1?'':'s'}`:''}`);
+ }
+ if(!n)return '<p class="dim">No scores entered for this round.</p>';
+ txt.push(`Gross ${gross}${r.ch!=null?`, adjusted ${adj}`:''}`);
+ return `<h2 style="margin-top:0">GHIN summary · ${esc(r.nines.join(' / '))}</h2>
+ <table class="tbl"><tr><td class="dim">Hole</td><td class="dim">Par</td><td class="dim">Score</td><td class="dim">Putts</td><td class="dim">Max</td><td class="dim">Post</td></tr>${rows.join('')}</table>
+ <p>Gross <b>${gross}</b> · Adjusted gross <b>${r.ch!=null?adj:'—'}</b> · Putts <b>${putts}</b> · ${n} holes</p>
+ <p class="dim">In the GHIN app, choose hole-by-hole posting and type these scores; GHIN applies net double bogey itself. “Max” is that cap as a preview${r.ch==null?' (enter your course handicap when starting a round to see it)':''}${approx?'. Holes without a scorecard handicap use an estimate':''}.</p>
+ <div class="row"><button class="alt" id="copyGhin">Copy scores</button><button class="alt" id="closeGhin">Close</button></div>
+ <textarea id="ghinTxt" hidden>${esc(txt.join('\n'))}</textarea>`;
+}
+function showGhin(r){const c=$('ghinCard');c.innerHTML=ghinHtml(r);c.hidden=false;
+ $('closeGhin')&&($('closeGhin').onclick=()=>c.hidden=true);
+ $('copyGhin')&&($('copyGhin').onclick=async()=>{try{await navigator.clipboard.writeText($('ghinTxt').value);toast('Scores copied')}catch(e){toast('Copy failed')}});
+ c.scrollIntoView({behavior:'smooth',block:'start'})}
+$('pastRounds').onclick=e=>{const b=e.target.closest('button[data-r]');if(!b)return;const r=D.rounds.find(x=>x.id===b.dataset.r);if(r)showGhin(r)};
+$('firstPutt').onchange=()=>{const r=curRound();r.holes=r.holes||{};const h=r.holes[D.cur.hole]=r.holes[D.cur.hole]||{};
+ const v=$('firstPutt').value;h.first=v===''?null:Math.max(0,Math.round(+v));save();renderPutts()};
+
+function puttStatsHtml(){
+ const rs=D.rounds.slice(-10),holes=rs.flatMap(r=>Object.values(r.holes||{})).filter(h=>h.putts!=null);
+ if(!holes.length)return '<p class="dim" style="margin:0">Tap the number of putts on each hole and your putting stats show up here.</p>';
+ const tot=holes.reduce((s,h)=>s+h.putts,0),pct=n=>Math.round(100*n/holes.length);
+ let h=`<div><b>${(tot/holes.length*18).toFixed(1)}</b> putts per 18 holes · <b>${(tot/holes.length).toFixed(2)}</b> per hole</div>
+ <div>1-putts: <b>${pct(holes.filter(x=>x.putts===1).length)}%</b> · 3-putts or worse: <b>${pct(holes.filter(x=>x.putts>=3).length)}%</b></div>`;
+ const B=[[0,5,'Inside 5 ft'],[6,10,'6–10 ft'],[11,20,'11–20 ft'],[21,40,'21–40 ft'],[41,999,'Over 40 ft']];
+ const rows=B.map(([a,z,l])=>{const hs=holes.filter(x=>x.first!=null&&x.first>=a&&x.first<=z&&x.putts>0);if(!hs.length)return '';
+  const made=hs.filter(x=>x.putts===1).length,three=hs.filter(x=>x.putts>=3).length;
+  return `<tr><td>${l}</td><td>${hs.length}</td><td>${Math.round(100*made/hs.length)}%</td><td>${Math.round(100*three/hs.length)}%</td></tr>`}).join('');
+ if(rows)h+=`<table class="tbl" style="margin-top:8px"><tr><td class="dim">First putt</td><td class="dim">Holes</td><td class="dim">Made</td><td class="dim">3-putt</td></tr>${rows}</table>`;
+ else h+='<p class="dim">Add first-putt lengths to see make % by distance.</p>';
+ return h;
+}
+function nineChips(){
+ for(const [id,key] of [['n1Chips','n1'],['n2Chips','n2']]){
+  $(id).innerHTML=NINES.map(n=>`<button data-v="${n}" class="${N[key]===n?'on':''}">${n}</button>`).join('');
+  $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;N[key]=b.dataset.v;nineChips()}}
+ $('puttStats').innerHTML=puttStatsHtml();
+ $('pastRounds').innerHTML=D.rounds.length?D.rounds.slice(-10).reverse().map(r=>{const n=D.shots.filter(s=>s.round===r.id).length;
+  const ph=Object.values(r.holes||{}).filter(h=>h.putts!=null),pt=ph.reduce((s,h)=>s+h.putts,0),three=ph.filter(h=>h.putts>=3).length;
+  const sh=Object.values(r.holes||{}).filter(h=>h.score!=null),gs=sh.reduce((s,h)=>s+h.score,0);
+  return `<div class="shot"><span><b>${new Date(r.start).toLocaleDateString()}</b> · ${esc(r.nines.join(' / '))}${sh.length?` · <b>${gs}</b>${sh.length<18?` (${sh.length} holes)`:''}`:''}<br><span class="dim">${n} GPS shot${n===1?'':'s'}${ph.length?` · ${pt} putts (${ph.length} holes)${three?` · ${three} three-putt${three>1?'s':''}`:''}`:''}${r.tm?' · tournament':''}</span></span><button class="alt" data-r="${esc(r.id)}">GHIN</button></div>`}).join(''):'<p class="dim">None yet.</p>';
+ if(D.ch!=null)$('chIn').value=D.ch;
+}
+$('startRound').onclick=()=>{
+ const chv=$('chIn').value;D.ch=chv===''?null:Math.round(+chv);
+ const r={id:'r'+Date.now(),start:Date.now(),nines:[N.n1,N.n2],tm:D.tourn.on?1:0,ch:D.ch,holes:{}};
+ D.rounds.push(r);D.cur={round:r.id,nines:r.nines,hole:0,pending:null};save();renderCourse();
+};
+$('endRound').onclick=e=>{const b=e.target;
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to end the round';setTimeout(()=>{delete b.dataset.sure;b.textContent='End round'},4000);return}
+ delete b.dataset.sure;b.textContent='End round';const r=curRound();D.cur=null;save();stopWatch();renderCourse();toast('Round saved');if(r)showGhin(r);
+};
+function goHole(d){const h=D.cur.hole+d;if(h<0||h>17)return;D.cur.hole=h;D.cur.pending=null;pickPt=null;save();renderCourse();if(map&&!$('mapWrap').hidden)drawMap(true)}
+$('hPrev').onclick=()=>goHole(-1);$('hNext').onclick=()=>goHole(1);
+
+function renderPend(){
+ const p=D.cur.pending;
+ $('pendTxt').textContent=p&&p.hole===D.cur.hole?`Marked: ${clubById(p.club)?.name||'club'} from your last spot. Your next Mark (or Ball on green) measures that shot.`:'At your ball, tap Mark ball and pick the club before each shot.';
+}
+function renderHoleShots(){
+ const k=holeKey(D.cur.hole),sh=D.shots.filter(s=>s.round===D.cur.round&&s.hole===k);
+ $('holeShots').innerHTML=sh.length?sh.map(s=>`<div class="shot"><span><b>${esc(clubById(s.club)?.name||'?')}</b> ${s.total} yd${s.lr!=null?' · '+lrText(s.lr):''}</span><button class="alt" data-t="${s.t}" aria-label="Delete shot">✕</button></div>`).join(''):'<p class="dim">No shots measured yet.</p>';
+}
+$('holeShots').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;D.shots=D.shots.filter(s=>s.t!==+b.dataset.t);save();renderHoleShots();toast('Shot deleted')};
+
+// Closing a shot: distance from the last mark to here, and how far left/right of the line to the green center.
+function closePrev(p){
+ const pe=D.cur.pending;if(!pe||pe.hole!==D.cur.hole)return '';
+ const d=yds(pe,p);if(d<5)return '';
+ const g=G();let lr=null;
+ if(g.c&&yds(pe,g.c)>20){const t=local(pe,g.c),v=local(pe,p),tl=Math.hypot(t.x,t.y);lr=Math.round(-(t.x*v.y-t.y*v.x)/tl*YD)}
+ D.shots.push({t:Date.now(),club:pe.club,src:'course',carry:null,total:Math.round(d),lr,contact:'',shape:'',note:'',round:D.cur.round,hole:holeKey(D.cur.hole),from:{lat:pe.lat,lon:pe.lon},to:{lat:p.lat,lon:p.lon},tm:D.tourn.on?1:0});
+ return `${clubById(pe.club)?.name||'Shot'} went ${Math.round(d)} yd${lr!=null?', '+lrText(lr):''}`;
+}
+let fixP=null;
+$('markBtn').onclick=()=>{
+ fixP=fix();fixP.catch(()=>{});
+ $('markClubs').innerHTML=D.bag.filter(c=>c.on).map(c=>`<button data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+ $('clubPick').hidden=false;$('markBtn').disabled=true;
+};
+$('markCancel').onclick=()=>{$('clubPick').hidden=true;$('markBtn').disabled=false;fixP=null};
+$('markClubs').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ $('clubPick').hidden=true;toast('Getting GPS fix…');
+ try{const p=await fixP;const r=closePrev(p);D.cur.pending={lat:p.lat,lon:p.lon,club:b.dataset.id,hole:D.cur.hole,t:Date.now()};save();
+  toast(r?`${r}. Now: ${clubById(b.dataset.id).name}`:`Marked: ${clubById(b.dataset.id).name}`)}
+ catch(err){toast(err.message)}
+ $('markBtn').disabled=false;renderPend();renderHoleShots();updYards();
+};
+$('onGreen').onclick=async()=>{
+ if(!D.cur.pending||D.cur.pending.hole!==D.cur.hole)return toast('Nothing marked on this hole yet');
+ toast('Getting GPS fix…');
+ try{const p=await fix();const r=closePrev(p);D.cur.pending=null;save();toast(r||'Too close to measure');renderPend();renderHoleShots();updYards();$('puttCard').scrollIntoView({behavior:'smooth',block:'center'})}
+ catch(err){toast(err.message)}
+};
+
+async function setGreenHere(kind){
+ toast('Getting GPS fix…');
+ try{const p=await fix(6000),g=G();
+  if(kind==='c'&&g.c){const n=g.c.n||1;g.c={lat:(g.c.lat*n+p.lat)/(n+1),lon:(g.c.lon*n+p.lon)/(n+1),n:n+1}}
+  else g[kind]={lat:p.lat,lon:p.lon,n:1};
+  save();updYards();toast(kind==='c'?`Green center saved (${g.c.n} visit${g.c.n>1?'s':''})`:kind==='f'?'Front saved':'Back saved')}
+ catch(err){toast(err.message)}
+}
+$('gC').onclick=()=>setGreenHere('c');$('gF').onclick=()=>setGreenHere('f');$('gB').onclick=()=>setGreenHere('b');
+
+// Satellite map (loads only when opened)
+let map=null,lay=null,pickPt=null;
+function loadLeaflet(){return new Promise((res,rej)=>{
+ if(window.L)return res();
+ const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);
+ const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+ s.onload=()=>res();s.onerror=()=>rej(new Error('Map could not load. No signal?'));document.head.appendChild(s);
+})}
+$('mapBtn').onclick=async()=>{
+ const w=$('mapWrap');if(!w.hidden){w.hidden=true;$('mapBtn').textContent='Show map';return}
+ w.hidden=false;$('mapBtn').textContent='Hide map';
+ try{await loadLeaflet();
+  if(!map){map=L.map('map');
+   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imagery © Esri'}).addTo(map);
+   lay=L.layerGroup().addTo(map);
+   map.on('click',e=>{pickPt={lat:e.latlng.lat,lon:e.latlng.lng};updYards();drawMap()})}
+  map.invalidateSize();drawMap(true)}
+ catch(err){toast(err.message)}
+};
+function drawMap(fit){
+ if(!map||!D.cur)return;lay.clearLayers();const g=G(),pts=[];
+ const dot=(p,color,r,label)=>{L.circleMarker([p.lat,p.lon],{radius:r,color:'#000',weight:1,fillColor:color,fillOpacity:1}).bindTooltip(label).addTo(lay);pts.push([p.lat,p.lon])};
+ const k=holeKey(D.cur.hole);
+ D.shots.filter(s=>s.round===D.cur.round&&s.hole===k&&s.from).forEach(s=>L.polyline([[s.from.lat,s.from.lon],[s.to.lat,s.to.lon]],{color:'#7cc4ff',weight:3}).addTo(lay));
+ if(g.c)dot(g.c,'#ffd400',8,'Green center');if(g.f)dot(g.f,'#ffd400',5,'Front');if(g.b)dot(g.b,'#ffd400',5,'Back');
+ const pe=D.cur.pending;if(pe&&pe.hole===D.cur.hole)dot(pe,'#ffffff',5,'Last mark');
+ if(pickPt)dot(pickPt,'#ff5a4e',6,'Picked spot');
+ if(here)dot(here,'#7cc4ff',7,'You');
+ if(fit){if(pts.length>1)map.fitBounds(pts,{maxZoom:18,padding:[30,30]});else if(pts.length)map.setView(pts[0],17);else map.setView([34.10,-84.52],13)}
+}
+function setGreenPick(kind){
+ if(!pickPt)return toast('Tap the map first');
+ G()[kind]={lat:pickPt.lat,lon:pickPt.lon,n:kind==='c'?3:1};save();updYards();drawMap();
+ toast(kind==='c'?'Green center set':kind==='f'?'Front set':'Back set');
+}
+$('pC').onclick=()=>setGreenPick('c');$('pF').onclick=()=>setGreenPick('f');$('pB').onclick=()=>setGreenPick('b');
+
+// ================= TOURNAMENT MODE =================
+function syncTourn(){$('tourn').checked=!!D.tourn.on}
+$('tourn').onchange=()=>{
+ if($('tourn').checked){
+  D.tourn={on:true,start:Date.now(),snap:D.bag.filter(c=>c.on).map(c=>({name:c.name,carry:stats(c).use?Math.round(stats(c).use):null}))};
+  toast('Tournament mode on: yardage chart locked');
+ }else{
+  D.shots.forEach(s=>{delete s.tm});D.tourn={on:false,snap:null,start:null};
+  toast('Tournament mode off: round shots now count');
+ }
+ save();show(tab);
+};
+syncTourn();
+
+// ================= SWING COACH =================
+function renderCoachGate(){$('coachOff').hidden=!D.tourn.on;$('coachOn').hidden=D.tourn.on}
+
+const LIB='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODELS={lite:'pose_landmarker_lite',full:'pose_landmarker_full',heavy:'pose_landmarker_heavy'};
+const DEF={view:'face',club:'driver',gate:'all',sayTempo:true,hand:'L',cam:'environment',model:'full',hipIn:9,torsoIn:19,voice:true,tone:true,headFwd:2,headBack:4,hipBack:3,hipSlide:6,tiltGain:3,turnMax:0.75,backMax:1.0,elbowMin:150,castMin:40,eeMax:2,riseMax:2};
+let S={...DEF};try{const o=JSON.parse(localStorage.getItem('lefty-coach')||'{}');if(o.side&&!o.hand)o.hand=o.side==='right'?'R':'L';delete o.side;Object.assign(S,o)}catch(e){}
+const saveS=()=>{try{localStorage.setItem('lefty-coach',JSON.stringify(S))}catch(e){}};
+const FIELDS=[
+['hand','Golfer','sel',[['L','Left-handed'],['R','Right-handed']]],
+['cam','Camera','sel',[['environment','Back'],['user','Front']]],
+['model','Pose model','sel',[['lite','Lite (fastest)'],['full','Full'],['heavy','Heavy (slowest)']]],
+['gate','Save which swings','sel',[['all','Every swing'],['ready','Only after I touch my cap']]],['voice','Voice cues','chk'],['sayTempo','Say tempo after each swing','chk'],['tone','Beep when address locks','chk'],
+['hipIn','Hip joint width (in), face-on scale','num',0.5],
+['torsoIn','Shoulders to hips (in), down-the-line scale','num',0.5],
+['backMax','Backswing time, max (s), driver','num',0.05],
+['elbowMin','Lead arm angle at top, min (°)','num',5],
+['castMin','Wrist hinge at lead arm parallel, min (°)','num',5],
+['headFwd','Head forward at impact, max (in), driver','num',0.5],
+['headBack','Head sway back at top, max (in)','num',0.5],
+['hipBack','Hip sway back at top, max (in)','num',0.5],
+['hipSlide','Hip slide at impact, max (in)','num',0.5],
+['tiltGain','Spine tilt gain at impact, min (°), driver','num',1],
+['turnMax','Shoulder width at top ÷ address, max','num',0.05],
+['eeMax','Down-the-line: hips toward ball, max (in)','num',0.5],
+['riseMax','Down-the-line: head rise at impact, max (in)','num',0.5]];
+$('set').innerHTML=FIELDS.map(([k,l,t,o])=>`<label>${l}${t==='sel'?`<select id="s_${k}">${o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`:t==='chk'?`<input type="checkbox" id="s_${k}">`:`<input type="number" step="${o}" id="s_${k}">`}</label>`).join('');
+for(const [k,,t] of FIELDS){const el=$('s_'+k);if(t==='chk')el.checked=S[k];else el.value=S[k];
+ el.onchange=()=>{S[k]=t==='chk'?el.checked:t==='num'?parseFloat(el.value)||DEF[k]:el.value;saveS();if(k==='hand')coachChips()}}
+
+// Per-club adjustments on top of the driver numbers above. ball = where the ball should sit, as a share of the way from trail heel (0) to lead heel (1).
+const CLUBS={driver:{n:'Driver',ball:.88,headFwd:0,tilt:0,back:0},wood:{n:'Wood/hybrid',ball:.78,headFwd:.5,tilt:-1,back:0},iron:{n:'Iron',ball:.6,headFwd:1.5,tilt:-3,back:-.05},wedge:{n:'Wedge',ball:.5,headFwd:2,tilt:-4,back:-.1}};
+function chipRow(id,opts,key,after){$(id).innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${S[key]===v?'on':''}">${l}</button>`).join('');
+ $(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===S[key])return;S[key]=b.dataset.v;saveS();const el=$('s_'+key);if(el)el.value=S[key];coachChips();after&&after()}}
+function coachChips(){
+ chipRow('handChips',[['L','Lefty golfer'],['R','Righty golfer']],'hand',()=>{swings.length=0;renderSwings();reset();say(S.hand==='R'?'Right-handed golfer. Swing log cleared.':'Left-handed golfer. Swing log cleared.')});
+ chipRow('viewChips',[['face','Face-on'],['dtl','Down-the-line']],'view',()=>{reset();ballTap=null;say(S.view==='dtl'?'Down the line. Camera behind you, looking at the target.':'Face on. Camera facing you.')});
+ chipRow('clubChips',Object.entries(CLUBS).map(([k,c])=>[k,c.n]),'club');
+}
+coachChips();
+const video=$('v'),cv=$('c'),ctx=cv.getContext('2d');
+let PL,pose,poseModel,du,stream,W=0,H=0,ac,keep=false,wl,running=false;
+function status(t){$('state').textContent=t}
+function say(t){$('cue').textContent=t;lastCue=t;if(!S.voice||!('speechSynthesis' in window))return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function unlock(){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  if(!keep){const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0.0001;o.connect(g).connect(ac.destination);o.start();keep=true}}catch(e){}
+ if(S.voice&&'speechSynthesis' in window){try{speechSynthesis.speak(new SpeechSynthesisUtterance('Range session on'))}catch(e){}}
+ wake();
+}
+function tone2(){tone();setTimeout(tone,180)}
+function tone(){if(!S.tone||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=880;g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.15);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.16)}catch(e){}}
+async function wake(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake()});
+async function ensurePose(){
+ if(pose&&poseModel===S.model)return;
+ status('Loading pose model…');
+ const m=await import(LIB+'/vision_bundle.mjs');PL=m.PoseLandmarker;
+ const fs=await m.FilesetResolver.forVisionTasks(LIB+'/wasm');
+ const url=`https://storage.googleapis.com/mediapipe-models/pose_landmarker/${MODELS[S.model]}/float16/1/${MODELS[S.model]}.task`;
+ const opts=d=>({baseOptions:{modelAssetPath:url,delegate:d},runningMode:'VIDEO',numPoses:1});
+ try{pose=await PL.createFromOptions(fs,opts('GPU'))}catch(e){pose=await PL.createFromOptions(fs,opts('CPU'))}
+ poseModel=S.model;du=new m.DrawingUtils(ctx);
+}
+function stopAll(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.removeAttribute('src');video.srcObject=null;running=false;try{wl&&wl.release()}catch(e){}status('Stopped · tap Start')}
+window.stopCoach=stopAll;
+$('start').onclick=async()=>{
+ unlock();
+ try{await ensurePose();stopAll();
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:S.cam,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}}});
+  video.srcObject=stream;await video.play();go();
+ }catch(e){status('Error');say('Could not start: '+(e.message||e)+'. The page must be served over https.')}
+};
+$('file').onclick=()=>{unlock();$('fileIn').click()};
+$('fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{await ensurePose();stopAll();video.src=URL.createObjectURL(f);video.loop=true;await video.play();go()}catch(err){status('Error');say('Could not load video: '+(err.message||err))}};
+$('again').onclick=()=>{unlock();if(lastCue)say(lastCue)};
+$('reset').onclick=()=>reset();
+
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const tsign=()=>S.hand==='R'?1:-1; // face-on: a lefty's target shows on screen left, a righty's on screen right
+const bsign=()=>S.hand==='R'?1:-1; // down-the-line (camera behind, looking at target): the ball side of the screen
+const lead=k=>(S.hand==='R'?'l':'r')+k; // lead side: a lefty's right arm, a righty's left
+const deg=r=>r*180/Math.PI;
+function angAt(a,b,c){const u={x:a.x-b.x,y:a.y-b.y},v={x:c.x-b.x,y:c.y-b.y};return deg(Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/(Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y)||1)))))}
+let sm=null;
+const REQ={lSh:11,rSh:12,lWr:15,rWr:16,lHip:23,rHip:24},OPT={lEl:13,rEl:14,lHe:29,rHe:30};
+function frame(lm,now){
+ const g=i=>({x:lm[i].x*W,y:lm[i].y*H,v:lm[i].visibility??1});
+ const raw={};for(const k in REQ)raw[k]=g(REQ[k]);for(const k in OPT)raw[k]=g(OPT[k]);
+ const n=g(0),le=g(7),re=g(8);raw.head={x:(n.x+le.x+re.x)/3,y:(n.y+le.y+re.y)/3,v:n.v};
+ if(Math.min(raw.head.v,...Object.keys(REQ).map(k=>raw[k].v))<0.5){sm=null;return null}
+ if(!sm)sm=raw;else for(const k in raw)sm[k]={x:sm[k].x*0.4+raw[k].x*0.6,y:sm[k].y*0.4+raw[k].y*0.6,v:raw[k].v};
+ const f={t:now};for(const k in sm)f[k]={...sm[k]};
+ // fast-moving hand points stay unsmoothed for the casting check
+ f.wrRaw={l:g(15),r:g(16)};f.elRaw={l:g(13),r:g(14)};f.ixRaw={l:g(19),r:g(20)};f.shRaw={l:g(11),r:g(12)};
+ f.hands=mid(f.lWr,f.rWr);f.hipC=mid(f.lHip,f.rHip);f.shMid=mid(f.lSh,f.rSh);
+ f.hipW=dist(f.lHip,f.rHip);f.shW=dist(f.lSh,f.rSh);f.torso=dist(f.shMid,f.hipC);return f;
+}
+const tilt=f=>deg(Math.atan2(-tsign()*(f.shMid.x-f.hipC.x),f.hipC.y-f.shMid.y));
+const bend=f=>deg(Math.atan2(Math.abs(f.shMid.x-f.hipC.x),f.hipC.y-f.shMid.y)); // forward bend from vertical, down-the-line
+// the size used to judge "still" and "moved": hip width face-on, half the torso down-the-line (hips overlap from behind)
+const unit=f=>S.view==='dtl'?f.torso*0.5:f.hipW;
+
+let st='setup',stillT=0,base=null,top=null,low=null,t0=0,prev=null,lastSeen=0,lastCue='',buf=[];
+const swings=[];
+const LABEL={setup:'Take address · hold still',address:'Locked · swing when ready',back:'Backswing',down:'Downswing',cool:'Scored'};
+function reset(){st='setup';stillT=0;base=null;top=null;low=null;buf=[]}
+// Ready signal: one hand off the grip, held at the cap (near the head) for about a second.
+let armed=false,armT=0,gestT=0;
+function checkReady(f,now){
+ if(S.gate!=='ready')return;
+ if(armed&&now-armT>30000)armed=false;
+ const u=base?unit(base):unit(f);
+ const atCap=Math.min(dist(f.lWr,f.head),dist(f.rWr,f.head))<0.9*u&&dist(f.lWr,f.rWr)>1.0*u;
+ if(atCap){if(!gestT)gestT=now;if(!armed&&now-gestT>700){armed=true;armT=now;tone2()}}else gestT=0;
+}
+function step(f,now){
+ const dt=prev?(now-prev.t)/1000:0,u=base?unit(base):unit(f);
+ const hs=dt>0?dist(f.hands,prev.hands)/dt/u:9,ps=dt>0?dist(f.hipC,prev.hipC)/dt/u:9;
+ if(st==='setup'||st==='address')checkReady(f,now);
+ if(st==='setup'||st==='address'){
+  const handsLow=f.hands.y>f.shMid.y+0.5*(f.hipC.y-f.shMid.y);
+  const still=handsLow&&hs<0.4&&ps<0.25;
+  if(st==='address'){
+   if(dist(f.hands,base.hands)>0.6*unit(base)){st='back';t0=now;top=f;return}
+   if(still){base=f}return;
+  }
+  if(still){if(!stillT)stillT=now;if(now-stillT>1500){base=f;st='address';tone();findBall(f)}}else stillT=0;
+ }else if(st==='back'){
+  if(f.hands.y<top.hands.y)top=f;
+  const ub=unit(base);
+  if(top.hands.y<base.hands.y-1.2*ub&&f.hands.y>top.hands.y+0.4*ub){st='down';t0=now;buf=[f];low=f}
+  else if(now-t0>3000)reset();
+ }else if(st==='down'){
+  buf.push(f);if(f.hands.y>low.hands.y)low=f;const ub=unit(base);
+  if(f.hands.y>=base.hands.y-0.35*ub){score(buf.reduce((a,b)=>Math.abs(b.hands.y-base.hands.y)<Math.abs(a.hands.y-base.hands.y)?b:a),now)}
+  else if(low.hands.y>base.shMid.y&&f.hands.y<low.hands.y-0.2*ub)score(low,now);
+  else if(now-t0>1500)reset();
+ }else if(st==='cool'&&now-t0>2500)reset();
+}
+
+// ---- ball position (face-on) ----
+let ballTap=null,ballSeen=null,tapMode=false;
+const bcv=document.createElement('canvas'),bctx=bcv.getContext('2d',{willReadFrequently:true});
+function findBall(f){
+ ballSeen=null;if(S.view!=='face')return;
+ const L=f[lead('He')],T=f[S.hand==='R'?'rHe':'lHe'];
+ if(!L||!T||L.v<0.5||T.v<0.5)return;
+ if(ballTap){ballSeen={...ballTap,how:'tapped'};return}
+ // look for a small, bright, white, roundish blob on the ground between and around the heels
+ try{
+  const sc=Math.min(1,480/W),w=Math.round(W*sc),h=Math.round(H*sc);bcv.width=w;bcv.height=h;bctx.drawImage(video,0,0,w,h);
+  const u=f.hipW*sc,hy=Math.max(L.y,T.y)*sc,x0=Math.max(0,Math.round(Math.min(L.x,T.x)*sc-1.2*u)),x1=Math.min(w-1,Math.round(Math.max(L.x,T.x)*sc+1.2*u)),y0=Math.max(0,Math.round(hy-0.3*u)),y1=Math.min(h-1,Math.round(hy+0.6*u));
+  if(x1<=x0||y1<=y0)return;
+  const rw=x1-x0+1,rh=y1-y0+1,d=bctx.getImageData(x0,y0,rw,rh).data,m=new Uint8Array(rw*rh);
+  for(let i=0;i<rw*rh;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);m[i]=mx>190&&mx-mn<45?1:0}
+  const exp=1.68/S.hipIn*u,blobs=[],seen=new Uint8Array(rw*rh);
+  for(let i=0;i<rw*rh;i++){if(!m[i]||seen[i])continue;const q=[i];seen[i]=1;let n=0,sx=0,sy=0,mnx=1e9,mxx=-1,mny=1e9,mxy=-1;
+   while(q.length){const j=q.pop(),x=j%rw,y=(j/rw)|0;n++;sx+=x;sy+=y;mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mny=Math.min(mny,y);mxy=Math.max(mxy,y);
+    for(const k of [j-1,j+1,j-rw,j+rw])if(k>=0&&k<rw*rh&&!seen[k]&&m[k]&&Math.abs((k%rw)-x)<=1){seen[k]=1;q.push(k)}}
+   const bw=mxx-mnx+1,bh=mxy-mny+1;
+   if(bw>exp*0.5&&bw<exp*2&&bh>exp*0.4&&bh<exp*2&&Math.max(bw,bh)/Math.min(bw,bh)<1.7&&n>0.4*bw*bh)blobs.push({x:(x0+sx/n)/sc,y:(y0+sy/n)/sc})}
+  const cx=(L.x+T.x)/2;blobs.sort((a,b)=>Math.abs(a.x-cx)-Math.abs(b.x-cx));
+  if(blobs.length)ballSeen={...blobs[0],how:'found'};
+ }catch(e){}
+}
+cv.addEventListener('click',e=>{if(!tapMode)return;const r=cv.getBoundingClientRect();
+ ballTap={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};tapMode=false;$('ballBtn').textContent='Clear ball mark';say('Ball marked.')});
+$('ballBtn').onclick=()=>{if(ballTap){ballTap=null;ballSeen=null;$('ballBtn').textContent='Mark ball on screen';return}
+ tapMode=true;$('ballBtn').textContent='Now tap the ball…'};
+
+const inch=x=>{const r=Math.max(1,Math.round(x));return r===1?'1 inch':r+' inches'};
+function score(imp,now){
+ const practice=S.gate==='ready'&&!armed;if(!practice)armed=false;
+ const C=CLUBS[S.club]||CLUBS.driver,m={club:C.n,view:S.view,practice};
+ const checks=[];
+ // tempo
+ m.back=(top.t-base.t)/1000;m.down=(imp.t-top.t)/1000;m.tempo=m.down>0?m.back/m.down:null;
+ // overswing: lead arm bending at the top, or a backswing that runs long
+ const lw=top[lead('Wr')],le=top[lead('El')],ls=top[lead('Sh')];
+ if(le&&le.v>0.5)m.elbow=angAt(ls,le,lw);
+ checks.push(['overswing',m.elbow!=null&&m.elbow<S.elbowMin,`Lead arm bent at the top. Shorter backswing, keep it wide.`]);
+ checks.push(['longBack',m.back>S.backMax+C.back,`Backswing too long. Stop at parallel or shorter.`]);
+ // casting: wrist hinge when the lead arm is parallel to the ground on the way down
+ const s=S.hand==='R'?'l':'r',cand=buf.filter(f=>f.elRaw[s].v>0.5&&f.ixRaw[s].v>0.4&&f.hands.y<base.hands.y);
+ if(cand.length){const fp=cand.reduce((a,b)=>Math.abs(b.wrRaw[s].y-b.shRaw[s].y)<Math.abs(a.wrRaw[s].y-a.shRaw[s].y)?b:a);
+  m.hinge=180-angAt(fp.elRaw[s],fp.wrRaw[s],fp.ixRaw[s])}
+ checks.push(['cast',m.hinge!=null&&m.hinge<S.castMin,`Casting. Hold your wrist angle longer coming down.`]);
+ if(S.view==='face'){
+  const k=S.hipIn/base.hipW,T=x=>tsign()*x*k;
+  Object.assign(m,{headBack:-T(top.head.x-base.head.x),headFwd:T(imp.head.x-base.head.x),hipBack:-T(top.hipC.x-base.hipC.x),hipSlide:T(imp.hipC.x-base.hipC.x),tiltGain:tilt(imp)-tilt(base),turn:top.shW/base.shW,rise:(base.head.y-imp.head.y)*k});
+  checks.unshift(['headFwd',m.headFwd>S.headFwd+C.headFwd,`Head drifted ${inch(m.headFwd)} forward. Stay behind the ball.`]);
+  checks.push(['hipSlide',m.hipSlide>S.hipSlide,`Hips slid ${inch(m.hipSlide)}. Rotate, don't slide.`],
+   ['headBack',m.headBack>S.headBack,`Head swayed back ${inch(m.headBack)}. Stay centered.`],
+   ['hipBack',m.hipBack>S.hipBack,`Hips swayed back ${inch(m.hipBack)}. Turn, don't sway.`],
+   ['tiltGain',m.tiltGain<S.tiltGain+C.tilt,`Lost spine tilt at impact. Keep your trail shoulder low.`],
+   ['rise',m.rise>S.riseMax+1,`Head rose ${inch(m.rise)} at impact. Stay in your posture, a sign of early extension.`],
+   ['turn',m.turn>S.turnMax,`Short shoulder turn. Get your back to the target.`]);
+  // ball position from the address frame
+  const L=base[lead('He')],Tr=base[S.hand==='R'?'rHe':'lHe'];
+  if(ballSeen&&L&&Tr&&Math.abs(L.x-Tr.x)>5){const fr=(ballSeen.x-Tr.x)/(L.x-Tr.x),stance=Math.abs(L.x-Tr.x)*k;
+   m.ballFrac=fr;m.ballOff=(fr-C.ball)*stance;}
+ }else{
+  const k=S.torsoIn/base.torso;
+  Object.assign(m,{ee:bsign()*(imp.hipC.x-base.hipC.x)*k,rise:(base.head.y-imp.head.y)*k,postureLoss:bend(base)-bend(imp)});
+  checks.unshift(['ee',m.ee>S.eeMax,`Early extension. Hips moved ${inch(m.ee)} toward the ball. Keep your rear on the wall.`]);
+  checks.push(['rise',m.rise>S.riseMax||m.postureLoss>10,`Stood up through impact. Hold your spine angle.`]);
+ }
+ const hit=checks.filter(c=>c[1]);
+ m.faults=hit.map(c=>c[0]);
+ let cue=hit.length?hit[0][2]:'Good swing.';
+ if(m.ballOff!=null&&Math.abs(m.ballOff)>1.5)cue+=` Ball is ${inch(Math.abs(m.ballOff))} too far ${m.ballOff<0?'back':'forward'} for ${C.n.toLowerCase()}.`;
+ if(S.sayTempo&&m.tempo)cue+=` Tempo ${m.tempo.toFixed(1)} to 1.`;
+ m.cue=(practice?'Practice. ':'')+cue;
+ swings.push(m);renderSwings();st='cool';t0=now;status(practice?'Practice swing · not saved':'Scored');
+ setTimeout(()=>say(m.cue),1500);
+}
+function renderSwings(){
+ const r1=v=>v==null?'–':v.toFixed(1),r0=v=>v==null?'–':Math.round(v);
+ $('clog').innerHTML=swings.map((m,i)=>{
+  const det=[m.back!=null?`${m.back.toFixed(2)}/${m.down.toFixed(2)}s`:'',m.elbow!=null?`arm ${r0(m.elbow)}°`:'',m.hinge!=null?`hinge ${r0(m.hinge)}°`:'',
+   m.view==='face'?`head ${r1(m.headBack)}/${r1(m.headFwd)} · hips ${r1(m.hipBack)}/${r1(m.hipSlide)} · tilt ${r0(m.tiltGain)}° · turn ${m.turn.toFixed(2)}`:`hips→ball ${r1(m.ee)} · rise ${r1(m.rise)}`,
+   m.ballOff!=null?`ball ${m.ballOff>0?'+':''}${r1(m.ballOff)} in`:''].filter(Boolean).join(' · ');
+  return `<tr class="${m.practice?'dim':''}"><td>${m.practice?'P':i+1}</td><td>${esc(m.club)}</td><td>${m.tempo?m.tempo.toFixed(1)+':1':'–'}</td><td class="${m.faults.length?'bad':''}">${esc(m.cue.replace(/^Practice\. /,'').split('.')[0])}</td><td>${det}</td></tr>`}).reverse().join('');
+ const real=swings.filter(m=>!m.practice),tt=real.filter(m=>m.tempo);
+ if(!real.length){$('cavg').textContent='';return}
+ const cnt=k=>real.filter(m=>m.faults.includes(k)).length;
+ $('cavg').textContent=`${real.length} saved swings${tt.length?` · avg tempo ${(tt.reduce((s,m)=>s+m.tempo,0)/tt.length).toFixed(1)}:1`:''} · overswing ${cnt('overswing')+cnt('longBack')} · casting ${cnt('cast')} · early extension ${cnt('ee')+cnt('rise')}`;
+}
+function draw(lm,f){
+ const lw=Math.max(2,W/250);
+ du.drawConnectors(lm,PL.POSE_CONNECTIONS,{color:'#ffffffcc',lineWidth:lw});
+ du.drawLandmarks(lm,{radius:lw,color:'#ffd400',lineWidth:1});
+ ctx.font=`600 ${Math.round(W/22)}px system-ui`;ctx.fillStyle='#ffd400';ctx.textAlign='center';
+ if(S.view==='face')ctx.fillText(S.hand==='R'?'target ▶':'◀ target',W/2,H-lw*6);
+ else ctx.fillText(bsign()>0?'ball ▶':'◀ ball',W/2,H-lw*6);
+ const bp=ballSeen||ballTap;if(bp&&S.view==='face'){ctx.strokeStyle='#ff5a4e';ctx.lineWidth=lw;ctx.beginPath();ctx.arc(bp.x,bp.y,lw*5,0,7);ctx.stroke()}
+ if(!base||!f)return;
+ ctx.lineWidth=lw;
+ if(S.view==='face'){
+  const k=S.hipIn/base.hipW,dx=tsign()*(f.head.x-base.head.x)*k;
+  ctx.strokeStyle=(dx>S.headFwd||-dx>S.headBack)?'#ff5a4e':'#4ade80';
+  const bw=0.45*base.hipW,bh=0.6*base.hipW;ctx.strokeRect(base.head.x-bw,base.head.y-bh,bw*2,bh*2);
+  ctx.setLineDash([lw*3,lw*3]);ctx.strokeStyle='#ffd400';ctx.beginPath();ctx.moveTo(base.hipC.x,base.shMid.y);ctx.lineTo(base.hipC.x,H);ctx.stroke();ctx.setLineDash([]);
+ }else{
+  // the "wall" behind your rear at address, and your head height line
+  const k=S.torsoIn/base.torso,ee=bsign()*(f.hipC.x-base.hipC.x)*k;
+  ctx.setLineDash([lw*3,lw*3]);ctx.strokeStyle=ee>S.eeMax?'#ff5a4e':'#4ade80';
+  const wx=base.hipC.x-bsign()*0.35*base.torso;ctx.beginPath();ctx.moveTo(wx,base.shMid.y);ctx.lineTo(wx,H);ctx.stroke();
+  ctx.strokeStyle='#ffd400';ctx.beginPath();ctx.moveTo(base.head.x-base.torso*0.5,base.head.y);ctx.lineTo(base.head.x+base.torso*0.5,base.head.y);ctx.stroke();ctx.setLineDash([]);
+ }
+}
+let lastVT=-1,frames=0,fpsT=0,looping=false;
+function go(){running=true;reset();sm=null;prev=null;if(!looping){looping=true;requestAnimationFrame(loop)}}
+function loop(){
+ requestAnimationFrame(loop);
+ if(!running||!pose||video.readyState<2||video.currentTime===lastVT)return;
+ lastVT=video.currentTime;
+ if(video.videoWidth!==W||video.videoHeight!==H){W=video.videoWidth;H=video.videoHeight;cv.width=W;cv.height=H}
+ const now=performance.now();let r;
+ try{r=pose.detectForVideo(video,now)}catch(e){return}
+ ctx.clearRect(0,0,W,H);
+ const lm=r.landmarks&&r.landmarks[0];
+ let f=null;
+ if(lm){f=frame(lm,now);if(f){lastSeen=now;step(f,now);prev=f}draw(lm,f)}
+ if(!f&&st!=='setup'&&now-lastSeen>1000)reset();
+ if(st!=='cool')status(f||st!=='setup'?LABEL[st]+(S.gate==='ready'&&(st==='setup'||st==='address')?(armed?' · READY':' · practice'):''):'Full body not in view');
+ frames++;if(now-fpsT>1000){$('fps').textContent=frames+' fps';frames=0;fpsT=now}
+}
+
+// ================= START =================
+renderBag();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
