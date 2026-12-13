@@ -790,7 +790,8 @@ const unit=f=>S.view==='dtl'?f.torso*0.5:f.hipW;
 let st='setup',stillT=0,base=null,top=null,low=null,t0=0,prev=null,lastSeen=0,lastCue='',buf=[];
 const swings=[];
 const LABEL={setup:'Take address · hold still',address:'Locked · swing when ready',back:'Backswing',down:'Downswing',cool:'Scored'};
-function reset(){st='setup';stillT=0;base=null;top=null;low=null;buf=[]}
+let hist=[],moveNow=0,lowNow=false;
+function reset(){st='setup';stillT=0;base=null;top=null;low=null;buf=[];hist=[]}
 // Ready signal: one hand off the grip, held at the cap (near the head) for about a second.
 let armed=false,armT=0,gestT=0;
 function checkReady(f,now){
@@ -806,7 +807,12 @@ function step(f,now){
  if(st==='setup'||st==='address')checkReady(f,now);
  if(st==='setup'||st==='address'){
   const handsLow=f.hands.y>f.shMid.y+0.5*(f.hipC.y-f.shMid.y);
-  const still=handsLow&&hs<0.4&&ps<0.25;
+  // Still = over the last half second, hands and hips stayed inside a small circle (frame-to-frame jitter is ignored).
+  hist.push({t:now,h:f.hands,p:f.hipC});while(hist.length&&now-hist[0].t>500)hist.shift();
+  let hm=0,pm=0;for(const a of hist){hm=Math.max(hm,dist(a.h,f.hands));pm=Math.max(pm,dist(a.p,f.hipC))}
+  hm/=u;pm/=u;moveNow=hm;
+  const still=handsLow&&hist.length>=4&&now-hist[0].t>=350&&hm<0.3&&pm<0.2;
+  lowNow=handsLow;
   if(st==='address'){
    if(dist(f.hands,base.hands)>0.6*unit(base)){st='back';t0=now;top=f;return}
    if(still){base=f}return;
@@ -950,8 +956,10 @@ function loop(){
  let f=null;
  if(lm){f=frame(lm,now);if(f){lastSeen=now;step(f,now);prev=f}draw(lm,f)}
  if(!f&&st!=='setup'&&now-lastSeen>1000)reset();
- if(st!=='cool')status(f||st!=='setup'?LABEL[st]+(S.gate==='ready'&&(st==='setup'||st==='address')?(armed?' · READY':' · practice'):''):'Full body not in view');
- frames++;if(now-fpsT>1000){$('fps').textContent=frames+' fps';frames=0;fpsT=now}
+ let lab=LABEL[st];
+ if(st==='setup'&&f)lab=!lowNow?'Take address · hands low':stillT?`Hold still… ${Math.min(99,Math.round((now-stillT)/15))}%`:'Take address · hold still';
+ if(st!=='cool')status(f||st!=='setup'?lab+(S.gate==='ready'&&(st==='setup'||st==='address')?(armed?' · READY':' · practice'):''):'Full body not in view');
+ frames++;if(now-fpsT>1000){$('fps').textContent=`${frames} fps · move ${moveNow.toFixed(2)}`;frames=0;fpsT=now}
 }
 
 // ================= START =================
