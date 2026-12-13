@@ -11,12 +11,12 @@
 :root{color-scheme:dark;--bg:#0c1f14;--card:#13301f;--line:#24503a;--ink:#eef5ee;--dim:#9db8a5;--acc:#ffd400;--bad:#ff5a4e;--ok:#4ade80;--blue:#7cc4ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;position:sticky;top:0;background:var(--bg);z-index:1100;border-bottom:1px solid var(--line)}
 h1{font-size:22px;margin:0}
 h2{font-size:17px;margin:18px 0 8px}
 main{max-width:560px;margin:0 auto;padding:0 12px}
 section[hidden]{display:none}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#08160e;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#08160e;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:1100}
 nav button{background:none;border:0;color:var(--dim);font:600 14px system-ui;min-height:60px}
 nav button.on{color:var(--acc)}
 button{font:600 16px system-ui;border-radius:10px;min-height:46px;padding:8px 14px;border:0;background:var(--acc);color:#111}
@@ -35,7 +35,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .dim{color:var(--dim);font-size:14px}
 .big{font-size:30px;font-weight:700}
 .tm{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--acc);color:#111;padding:10px 16px;border-radius:10px;font-weight:600;z-index:9}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--acc);color:#111;padding:10px 16px;border-radius:10px;font-weight:600;z-index:1200}
 .banner{background:#3a2a00;border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
 /* bag */
 .club .cr{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -154,7 +154,8 @@ summary{font-weight:600;min-height:36px;padding-top:6px}
 <div id="mapWrap" hidden>
 <div id="map"></div>
 <div id="pickTxt" style="text-align:center">Tap anywhere on the map for yardage.</div>
-<div class="row"><button class="alt" id="mapFit">Re-center</button><button class="alt" id="pClear">Clear spot</button></div>
+<div class="row"><button class="alt" id="mapFit">Re-center</button><button class="alt" id="pClear">Clear spot</button><button class="alt" id="pastBtn">Past shots: on</button></div>
+<div class="dim" id="pastTxt" style="text-align:center"></div>
 <details><summary>Set the green from the map</summary>
 <p class="dim">Tap the green on the map, then:</p>
 <div class="row"><button class="alt" id="pC">Set as center</button><button class="alt" id="pF">Set as front</button><button class="alt" id="pB">Set as back</button></div>
@@ -653,7 +654,9 @@ function loadLeaflet(){return new Promise((res,rej)=>{
 $('mapBtn').onclick=()=>{if(!$('mapWrap').hidden){$('mapWrap').hidden=true;$('mapBtn').textContent='Show hole map';D.mapOn=false;save();return}openMap()};
 $('mapFit').onclick=()=>drawMap(true);
 $('pClear').onclick=()=>{pickPt=null;updYards();drawMap()};
+$('pastBtn').onclick=()=>{D.showPast=D.showPast===false;save();$('pastBtn').textContent=`Past shots: ${D.showPast===false?'off':'on'}`;drawMap()};
 async function openMap(){
+ $('pastBtn').textContent=`Past shots: ${D.showPast===false?'off':'on'}`;
  const w=$('mapWrap');w.hidden=false;$('mapBtn').textContent='Hide hole map';D.mapOn=true;save();
  try{await loadLeaflet();
   if(!map){map=L.map('map');
@@ -667,6 +670,16 @@ function drawMap(fit){
  if(!map||!D.cur)return;lay.clearLayers();const g=G(),pts=[];
  const dot=(p,color,r,label)=>{L.circleMarker([p.lat,p.lon],{radius:r,color:'#000',weight:1,fillColor:color,fillOpacity:1}).bindTooltip(label).addTo(lay);pts.push([p.lat,p.lon])};
  const k=holeKey(D.cur.hole);
+ // where your ball finished on this hole in earlier rounds: orange = tee shots, purple = later shots
+ if(D.showPast!==false){
+  const past=D.shots.filter(s=>s.hole===k&&s.round!==D.cur.round&&s.to&&!s.tm),first={};
+  for(const s of past)if(!first[s.round]||s.t<first[s.round].t)first[s.round]=s;
+  for(const s of past){const tee=first[s.round]===s;
+   L.circleMarker([s.to.lat,s.to.lon],{radius:5,color:'#000',weight:1,fillColor:tee?'#ff9f43':'#c792ea',fillOpacity:.9})
+    .bindTooltip(`${esc(clubById(s.club)?.name||'Shot')} ${s.total} yd${s.lr!=null?', '+lrText(s.lr):''} · ${new Date(s.t).toLocaleDateString()}`).addTo(lay)}
+  const nr=new Set(past.map(s=>s.round)).size;
+  $('pastTxt').innerHTML=past.length?`<span style="color:#ff9f43">●</span> tee shots · <span style="color:#c792ea">●</span> other shots · from ${nr} earlier round${nr>1?'s':''}. Tap a dot for club and yards.`:'No shots from earlier rounds on this hole yet.';
+ }else $('pastTxt').textContent='';
  D.shots.filter(s=>s.round===D.cur.round&&s.hole===k&&s.from).forEach(s=>L.polyline([[s.from.lat,s.from.lon],[s.to.lat,s.to.lon]],{color:'#7cc4ff',weight:3}).addTo(lay));
  if(g.c)dot(g.c,'#ffd400',8,'Green center');if(g.f)dot(g.f,'#ffd400',5,'Front');if(g.b)dot(g.b,'#ffd400',5,'Back');
  const pe=D.cur.pending;if(pe&&pe.hole===D.cur.hole)dot(pe,'#ffffff',5,'Last mark');
