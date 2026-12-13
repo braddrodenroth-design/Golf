@@ -1,6 +1,6 @@
 // Offline support: app files load from the network when possible, cache otherwise.
 // The pose library and model are cached after first use so the swing tab works offline.
-const C = 'lefty-caddie-v2';
+const C = 'lefty-caddie-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.origin === location.origin) {
     e.respondWith(
-      fetch(e.request).then(r => {
+      // no-cache: always check GitHub for a newer copy instead of using the browser's 10-minute cache
+      fetch(e.request, { cache: 'no-cache' }).then(r => {
         const cp = r.clone();
         caches.open(C).then(c => c.put(e.request, cp));
         return r;
