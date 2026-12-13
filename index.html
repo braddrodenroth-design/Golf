@@ -65,7 +65,8 @@ svg text{fill:var(--dim);font:12px system-ui}
 .yd small{display:block;font-size:12px;color:var(--dim)}
 .holebar{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center}
 .holebar b{font-size:20px}
-#map{height:320px;border-radius:12px;margin:8px 0}
+#map{height:60vh;min-height:340px;border-radius:12px;margin:8px 0}
+.ydl{display:inline-block;background:#000d;color:#fff;font:800 15px system-ui;padding:3px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-50%)}
 .leaflet-container{background:#08160e}
 .gps{font-size:13px;color:var(--dim)}
 /* coach */
@@ -148,6 +149,18 @@ summary{font-weight:600;min-height:36px;padding-top:6px}
 <div id="greenMsg" class="dim" style="text-align:center"></div>
 <div id="crsTip" style="text-align:center;margin-top:6px"></div>
 </div>
+<div class="card" style="padding:8px">
+<button class="alt" id="mapBtn" style="width:100%">Show hole map</button>
+<div id="mapWrap" hidden>
+<div id="map"></div>
+<div id="pickTxt" style="text-align:center">Tap anywhere on the map for yardage.</div>
+<div class="row"><button class="alt" id="mapFit">Re-center</button><button class="alt" id="pClear">Clear spot</button></div>
+<details><summary>Set the green from the map</summary>
+<p class="dim">Tap the green on the map, then:</p>
+<div class="row"><button class="alt" id="pC">Set as center</button><button class="alt" id="pF">Set as front</button><button class="alt" id="pB">Set as back</button></div>
+</details>
+</div>
+</div>
 <div class="card">
 <div id="pendTxt" class="dim"></div>
 <div class="row"><button id="markBtn">Mark ball</button><button class="alt" id="onGreen">Ball on green</button></div>
@@ -174,12 +187,7 @@ summary{font-weight:600;min-height:36px;padding-top:6px}
 <p class="dim">Stand on the middle of the green after you hole out and tap Save center. Each visit is averaged in, so it sharpens week by week.</p>
 <div class="row"><button class="alt" id="gC">Save center here</button></div>
 <div class="row"><button class="alt" id="gF">Set front here</button><button class="alt" id="gB">Set back here</button></div>
-<div class="row"><button class="alt" id="mapBtn">Show map</button></div>
-<div id="mapWrap" hidden>
-<div id="map"></div>
-<div class="dim" id="pickTxt">Tap the map to pick a spot.</div>
-<div class="row"><button class="alt" id="pC">Set as center</button><button class="alt" id="pF">Set as front</button><button class="alt" id="pB">Set as back</button></div>
-</div>
+<p class="dim">You can also set them from the hole map above: tap the green, then use "Set the green from the map".</p>
 </div>
 <div class="row"><button class="alt" id="endRound">End round</button></div>
 </div>
@@ -353,30 +361,30 @@ $('impIn').onchange=async e=>{
 
 // ================= LOG =================
 const SRC=['Range','Course'],CONTACT=['Flush','Thin','Fat','Toe','Heel'],SHAPE=['Straight','Draw','Fade','Hook','Slice','Push','Pull'];
-let L={src:'Range',club:null,contact:'Flush',shape:'Straight'};
+let LG={src:'Range',club:null,contact:'Flush',shape:'Straight'};
 function chips(id,list,key){
- $(id).innerHTML=list.map(v=>`<button data-v="${v}" class="${L[key]===v?'on':''}">${v}</button>`).join('');
- $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;L[key]=b.dataset.v;chips(id,list,key)};
+ $(id).innerHTML=list.map(v=>`<button data-v="${v}" class="${LG[key]===v?'on':''}">${v}</button>`).join('');
+ $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;LG[key]=b.dataset.v;chips(id,list,key)};
 }
 function renderLog(){
  chips('srcChips',SRC,'src');chips('ctChips',CONTACT,'contact');chips('shChips',SHAPE,'shape');
  const inBag=D.bag.filter(c=>c.on);
- if(!inBag.some(c=>c.id===L.club))L.club=null;
- $('logClubs').innerHTML=inBag.map(c=>`<button data-id="${esc(c.id)}" class="${L.club===c.id?'on':''}">${esc(c.name)}</button>`).join('');
+ if(!inBag.some(c=>c.id===LG.club))LG.club=null;
+ $('logClubs').innerHTML=inBag.map(c=>`<button data-id="${esc(c.id)}" class="${LG.club===c.id?'on':''}">${esc(c.name)}</button>`).join('');
  lrUpd();renderRecent();
 }
-$('logClubs').onclick=e=>{const b=e.target.closest('button');if(!b)return;L.club=b.dataset.id;renderLog()};
+$('logClubs').onclick=e=>{const b=e.target.closest('button');if(!b)return;LG.club=b.dataset.id;renderLog()};
 function lrUpd(){const v=+$('lgLR').value;$('lrTxt').textContent=v===0?'on line':`${Math.abs(v)} yd ${v>0?'right':'left'}`}
 $('lgLR').oninput=lrUpd;
 $('lrL').onclick=()=>{$('lgLR').value=+$('lgLR').value-1;lrUpd()};
 $('lrR').onclick=()=>{$('lgLR').value=+$('lgLR').value+1;lrUpd()};
 $('saveShot').onclick=()=>{
  const carry=Math.round(+$('lgCarry').value);
- if(!L.club)return toast('Pick a club first');
+ if(!LG.club)return toast('Pick a club first');
  if(!(carry>0))return toast('Enter the carry in yards');
  const lr=+$('lgLR').value;
- D.shots.push({t:Date.now(),club:L.club,src:L.src.toLowerCase(),carry,lr,contact:L.contact,shape:L.shape,note:$('lgNote').value.trim(),tm:D.tourn.on?1:0});
- save();toast(`Saved ${clubById(L.club).name}: ${carry} yd, ${lrText(lr)}`);
+ D.shots.push({t:Date.now(),club:LG.club,src:LG.src.toLowerCase(),carry,lr,contact:LG.contact,shape:LG.shape,note:$('lgNote').value.trim(),tm:D.tourn.on?1:0});
+ save();toast(`Saved ${clubById(LG.club).name}: ${carry} yd, ${lrText(lr)}`);
  $('lgCarry').value='';$('lgLR').value=0;$('lgNote').value='';lrUpd();renderRecent();
 };
 function renderRecent(){
@@ -475,7 +483,10 @@ function updYards(){
  let tip='';
  if(here&&g.c&&!D.tourn.on){const d=Math.round(yds(here,g.c));if(d>=30&&d<=280){const b=bestClub(d);if(b)tip=`Caddie: <b>${esc(b.c.name)}</b> (${Math.round(b.s.use)} carry)`}}
  $('crsTip').innerHTML=tip;
- if(pickPt)$('pickTxt').textContent=here?`Picked spot: ${Math.round(yds(here,pickPt))} yd from you`:'Picked spot set';
+ if(pickPt){const a=here?Math.round(yds(here,pickPt)):null,b=g.c?Math.round(yds(pickPt,g.c)):null;
+  const bc=a&&!D.tourn.on?bestClub(a):null;
+  $('pickTxt').innerHTML=[a!=null?`<b>${a}</b> to spot`:'',b!=null?`<b>${b}</b> spot to green`:'',bc?`club to spot: <b>${esc(bc.c.name)}</b>`:''].filter(Boolean).join(' · ')}
+ else $('pickTxt').textContent='Tap anywhere on the map for yardage.';
  if(map&&!$('mapWrap').hidden)drawMap();
 }
 
@@ -484,6 +495,7 @@ function renderCourse(){
  if(!live){nineChips();stopWatch();return}
  $('hName').textContent=holeName(D.cur.hole);
  renderPend();renderHoleShots();renderPutts();updYards();startWatch();
+ if(D.mapOn&&$('mapWrap').hidden)openMap();
 }
 
 // ---- putts ----
@@ -638,9 +650,11 @@ function loadLeaflet(){return new Promise((res,rej)=>{
  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
  s.onload=()=>res();s.onerror=()=>rej(new Error('Map could not load. No signal?'));document.head.appendChild(s);
 })}
-$('mapBtn').onclick=async()=>{
- const w=$('mapWrap');if(!w.hidden){w.hidden=true;$('mapBtn').textContent='Show map';return}
- w.hidden=false;$('mapBtn').textContent='Hide map';
+$('mapBtn').onclick=()=>{if(!$('mapWrap').hidden){$('mapWrap').hidden=true;$('mapBtn').textContent='Show hole map';D.mapOn=false;save();return}openMap()};
+$('mapFit').onclick=()=>drawMap(true);
+$('pClear').onclick=()=>{pickPt=null;updYards();drawMap()};
+async function openMap(){
+ const w=$('mapWrap');w.hidden=false;$('mapBtn').textContent='Hide hole map';D.mapOn=true;save();
  try{await loadLeaflet();
   if(!map){map=L.map('map');
    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imagery © Esri'}).addTo(map);
@@ -648,7 +662,7 @@ $('mapBtn').onclick=async()=>{
    map.on('click',e=>{pickPt={lat:e.latlng.lat,lon:e.latlng.lng};updYards();drawMap()})}
   map.invalidateSize();drawMap(true)}
  catch(err){toast(err.message)}
-};
+}
 function drawMap(fit){
  if(!map||!D.cur)return;lay.clearLayers();const g=G(),pts=[];
  const dot=(p,color,r,label)=>{L.circleMarker([p.lat,p.lon],{radius:r,color:'#000',weight:1,fillColor:color,fillOpacity:1}).bindTooltip(label).addTo(lay);pts.push([p.lat,p.lon])};
@@ -658,7 +672,13 @@ function drawMap(fit){
  const pe=D.cur.pending;if(pe&&pe.hole===D.cur.hole)dot(pe,'#ffffff',5,'Last mark');
  if(pickPt)dot(pickPt,'#ff5a4e',6,'Picked spot');
  if(here)dot(here,'#7cc4ff',7,'You');
- if(fit){if(pts.length>1)map.fitBounds(pts,{maxZoom:18,padding:[30,30]});else if(pts.length)map.setView(pts[0],17);else map.setView([34.10,-84.52],13)}
+ // yardage lines, like a GPS app: you to the spot you tapped, and that spot to the middle of the green
+ const line=(a,b,color,dash)=>L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color,weight:3,dashArray:dash,interactive:false}).addTo(lay);
+ const lbl=(a,b)=>L.marker([(a.lat+b.lat)/2,(a.lon+b.lon)/2],{icon:L.divIcon({className:'',html:`<span class="ydl">${Math.round(yds(a,b))}</span>`,iconSize:[0,0]}),interactive:false}).addTo(lay);
+ if(pickPt){if(here){line(here,pickPt,'#ffffff');lbl(here,pickPt)}if(g.c){line(pickPt,g.c,'#ffd400','6 6');lbl(pickPt,g.c)}}
+ else if(here&&g.c){line(here,g.c,'#ffffff','6 6');lbl(here,g.c)}
+ if(fit){const fp=[here,g.c,g.f,g.b,pickPt].filter(Boolean).map(p=>[p.lat,p.lon]);
+  if(fp.length>1)map.fitBounds(fp,{maxZoom:19,padding:[40,40]});else if(fp.length)map.setView(fp[0],17);else map.setView([34.10,-84.52],13)}
 }
 function setGreenPick(kind){
  if(!pickPt)return toast('Tap the map first');
