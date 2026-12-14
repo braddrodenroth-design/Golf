@@ -172,7 +172,7 @@ summary{font-weight:600;min-height:36px;padding-top:6px}
 <div id="mapWrap" hidden>
 <div id="map"></div>
 <div id="pickTxt" style="text-align:center">Tap anywhere on the map for yardage.</div>
-<div class="row"><button class="alt" id="mapFit">Re-center</button><button class="alt" id="pClear">Clear spot</button><button class="alt" id="pastBtn">Past shots: on</button></div>
+<div class="row"><button class="alt" id="mapFit">Re-center</button><button class="alt" id="pClear">Clear spot</button><button class="alt" id="pastBtn">Past shots: on</button><button class="alt" id="styleBtn">Simple map</button></div>
 <div class="dim" id="pastTxt" style="text-align:center"></div>
 <details><summary>Set the green from the map</summary>
 <p class="dim">Tap the green on the map, then:</p>
@@ -783,7 +783,7 @@ async function setGreenHere(kind){
 $('gC').onclick=()=>setGreenHere('c');$('gF').onclick=()=>setGreenHere('f');$('gB').onclick=()=>setGreenHere('b');
 
 // Satellite map (loads only when opened)
-let map=null,lay=null,pickPt=null;
+let map=null,lay=null,pickPt=null,tiles=null;
 function loadLeaflet(){return new Promise((res,rej)=>{
  if(window.L)return res();
  const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);
@@ -792,14 +792,20 @@ function loadLeaflet(){return new Promise((res,rej)=>{
 })}
 $('mapBtn').onclick=()=>{if(!$('mapWrap').hidden){$('mapWrap').hidden=true;$('mapBtn').textContent='Show hole map';D.mapOn=false;save();return}openMap()};
 $('mapFit').onclick=()=>drawMap(true);
+function styleLabel(){$('styleBtn').textContent=D.mapStyle==='map'?'Satellite':'Simple map'}
+$('styleBtn').onclick=()=>{D.mapStyle=D.mapStyle==='map'?'sat':'map';save();styleLabel();if(map&&tiles){for(const k in tiles)map.removeLayer(tiles[k]);tiles[D.mapStyle==='map'?'map':'sat'].addTo(map)}};
 $('pClear').onclick=()=>{pickPt=null;updYards();drawMap()};
 $('pastBtn').onclick=()=>{D.showPast=D.showPast===false;save();$('pastBtn').textContent=`Past shots: ${D.showPast===false?'off':'on'}`;drawMap()};
 async function openMap(){
+ styleLabel();
  $('pastBtn').textContent=`Past shots: ${D.showPast===false?'off':'on'}`;
  const w=$('mapWrap');w.hidden=false;$('mapBtn').textContent='Hide hole map';D.mapOn=true;save();
  try{await loadLeaflet();
   if(!map){map=L.map('map');
-   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imagery © Esri'}).addTo(map);
+   // two looks: the satellite photo, or a simple drawn map (OpenStreetMap shows fairways, greens, bunkers and water as flat shapes)
+   tiles={sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imagery © Esri'}),
+    map:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'})};
+   tiles[D.mapStyle==='map'?'map':'sat'].addTo(map);
    lay=L.layerGroup().addTo(map);
    map.on('click',e=>{pickPt={lat:e.latlng.lat,lon:e.latlng.lng};updYards();drawMap()})}
   map.invalidateSize();drawMap(true)}
