@@ -65,6 +65,7 @@ svg text{fill:var(--dim);font:12px system-ui}
 .yd small{display:block;font-size:12px;color:var(--dim)}
 .holebar{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center}
 .holebar b{font-size:20px}
+.big2{min-height:64px;font-size:20px}
 #map{height:60vh;min-height:340px;border-radius:12px;margin:8px 0}
 .ydl{display:inline-block;background:#000d;color:#fff;font:800 15px system-ui;padding:3px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-50%)}
 .leaflet-container{background:#08160e}
@@ -148,6 +149,11 @@ summary{font-weight:600;min-height:36px;padding-top:6px}
 <div class="yd"><div><span class="s" id="ydF">–</span><small>front</small></div><div><span class="c" id="ydC">–</span><small>center</small></div><div><span class="s" id="ydB">–</span><small>back</small></div></div>
 <div id="greenMsg" class="dim" style="text-align:center"></div>
 <div id="crsTip" style="text-align:center;margin-top:6px"></div>
+<div class="row"><button id="markBtn" class="big2">Mark ball</button><button class="alt big2" id="onGreen">On green</button></div>
+<div id="pendTxt" class="dim" style="text-align:center"></div>
+<div id="clubPick" hidden><div class="clubs" id="markClubs"></div></div>
+<label class="tm" style="justify-content:center;margin-top:10px"><input type="checkbox" id="earOn"> Earbud control</label>
+<div class="dim" id="earTxt" style="text-align:center"></div>
 </div>
 <div class="card" style="padding:8px">
 <button class="alt" id="mapBtn" style="width:100%">Show hole map</button>
@@ -163,10 +169,7 @@ summary{font-weight:600;min-height:36px;padding-top:6px}
 </div>
 </div>
 <div class="card">
-<div id="pendTxt" class="dim"></div>
-<div class="row"><button id="markBtn">Mark ball</button><button class="alt" id="onGreen">Ball on green</button></div>
-<div id="clubPick" hidden><div class="dim" style="margin-bottom:6px">Which club are you hitting from here?</div><div class="clubs" id="markClubs"></div><div class="row"><button class="alt" id="markCancel">Cancel</button></div></div>
-<h2>This hole</h2><div id="holeShots"></div>
+<h2 style="margin-top:0">This hole</h2><div id="holeShots"></div>
 </div>
 <div class="card" id="puttCard">
 <h2 style="margin-top:0">Score</h2>
@@ -256,6 +259,7 @@ let D={bag:DEFBAG,shots:[],tourn:{on:false,snap:null,start:null},greens:{},round
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.bag)&&Array.isArray(s.shots))D={...D,...s}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone')}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+D.earOn=false; // turned on by a tap each session
 
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1))};
@@ -454,6 +458,8 @@ function fix(ms=4000){return new Promise((res,rej)=>{
  if(!navigator.geolocation)return rej(new Error('No GPS on this device'));
  const pts=[];let done=false,id,tm;
  const fin=()=>{if(done)return;done=true;navigator.geolocation.clearWatch(id);clearTimeout(tm);
+  // standing still, the GPS may go quiet: fall back to the last live reading from the past 15 s
+  if(!pts.length&&here&&Date.now()-here.t<15000)pts.push({lat:here.lat,lon:here.lon,acc:here.acc});
   if(!pts.length)return rej(new Error('No GPS fix yet. Check that location is on.'));
   pts.sort((a,b)=>a.acc-b.acc);const best=pts.filter(p=>p.acc<=pts[0].acc*1.5);
   res({lat:mean(best.map(p=>p.lat)),lon:mean(best.map(p=>p.lon)),acc:best[0].acc})};
@@ -496,7 +502,7 @@ function renderCourse(){
  if(!live){nineChips();stopWatch();return}
  $('hName').textContent=holeName(D.cur.hole);
  renderPend();renderHoleShots();renderPutts();updYards();startWatch();
- if(D.mapOn&&$('mapWrap').hidden)openMap();
+ if(D.mapOn!==false&&$('mapWrap').hidden)openMap();
 }
 
 // ---- putts ----
@@ -517,12 +523,13 @@ function renderPutts(){
  const done=Object.values(r.holes).filter(x=>x.putts!=null);
  $('puttTotal').textContent=done.length?`This round: ${done.reduce((s,x)=>s+x.putts,0)} putts through ${done.length} hole${done.length>1?'s':''}`:'';
 }
-$('puttChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=curRound();r.holes=r.holes||{};
- const h=r.holes[D.cur.hole]=r.holes[D.cur.hole]||{};const n=+b.dataset.n;h.putts=h.putts===n?null:n;save();renderPutts()};
+$('puttChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=curHole(),was=done(h),n=+b.dataset.n;h.putts=h.putts===n?null:n;save();renderPutts();autoNext(was)};
 const curHole=()=>{const r=curRound();r.holes=r.holes||{};return r.holes[D.cur.hole]=r.holes[D.cur.hole]||{}};
 $('parChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;infoFor(D.cur.nines,D.cur.hole).par=+b.dataset.n;save();renderPutts()};
 $('holeHcp').onchange=()=>{const v=Math.round(+$('holeHcp').value);infoFor(D.cur.nines,D.cur.hole).hcp=v>=1&&v<=18?v:null;save();renderPutts()};
-$('scoreChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=curHole(),n=+b.dataset.n;h.score=h.score===n?null:n;save();renderPutts()};
+function autoNext(was){const h=curHole();if(!was&&h.score!=null&&h.putts!=null&&D.cur.hole<17){const at=D.cur.hole;setTimeout(()=>{if(D.cur&&D.cur.hole===at){goHole(1);scrollTo({top:0,behavior:'smooth'});toast(`On to hole ${at+2}`)}},1200)}}
+const done=h=>h.score!=null&&h.putts!=null;
+$('scoreChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=curHole(),was=done(h),n=+b.dataset.n;h.score=h.score===n?null:n;save();renderPutts();autoNext(was)};
 
 // ---- GHIN posting summary ----
 // Net double bogey (World Handicap System): the most you can post on a hole is par + 2 + handicap strokes you get there.
@@ -593,8 +600,10 @@ function goHole(d){const h=D.cur.hole+d;if(h<0||h>17)return;D.cur.hole=h;D.cur.p
 $('hPrev').onclick=()=>goHole(-1);$('hNext').onclick=()=>goHole(1);
 
 function renderPend(){
- const p=D.cur.pending;
- $('pendTxt').textContent=p&&p.hole===D.cur.hole?`Marked: ${clubById(p.club)?.name||'club'} from your last spot. Your next Mark (or Ball on green) measures that shot.`:'At your ball, tap Mark ball and pick the club before each shot.';
+ const p=D.cur.pending,on=p&&p.hole===D.cur.hole;
+ $('pendTxt').innerHTML=on?(p.club?`Marked: <b>${esc(clubById(p.club)?.name||'club')}</b> · tap another club below if that's wrong`:'Marked · tap the club you\'re hitting'):'At your ball, tap Mark ball before each shot.';
+ $('clubPick').hidden=!on;
+ if(on)$('markClubs').innerHTML=D.bag.filter(c=>c.on).map(c=>`<button data-id="${esc(c.id)}" class="${p.club===c.id?'on':''}">${esc(c.name)}</button>`).join('');
 }
 function renderHoleShots(){
  const k=holeKey(D.cur.hole),sh=D.shots.filter(s=>s.round===D.cur.round&&s.hole===k);
@@ -611,27 +620,61 @@ function closePrev(p){
  D.shots.push({t:Date.now(),club:pe.club,src:'course',carry:null,total:Math.round(d),lr,contact:'',shape:'',note:'',round:D.cur.round,hole:holeKey(D.cur.hole),from:{lat:pe.lat,lon:pe.lon},to:{lat:p.lat,lon:p.lon},tm:D.tourn.on?1:0});
  return `${clubById(pe.club)?.name||'Shot'} went ${Math.round(d)} yd${lr!=null?', '+lrText(lr):''}`;
 }
-let fixP=null;
-$('markBtn').onclick=()=>{
- fixP=fix();fixP.catch(()=>{});
- $('markClubs').innerHTML=D.bag.filter(c=>c.on).map(c=>`<button data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('');
- $('clubPick').hidden=false;$('markBtn').disabled=true;
-};
-$('markCancel').onclick=()=>{$('clubPick').hidden=true;$('markBtn').disabled=false;fixP=null};
-$('markClubs').onclick=async e=>{
- const b=e.target.closest('button');if(!b)return;
- $('clubPick').hidden=true;toast('Getting GPS fix…');
- try{const p=await fixP;const r=closePrev(p);D.cur.pending={lat:p.lat,lon:p.lon,club:b.dataset.id,hole:D.cur.hole,t:Date.now()};save();
-  toast(r?`${r}. Now: ${clubById(b.dataset.id).name}`:`Marked: ${clubById(b.dataset.id).name}`)}
- catch(err){toast(err.message)}
- $('markBtn').disabled=false;renderPend();renderHoleShots();updYards();
-};
-$('onGreen').onclick=async()=>{
- if(!D.cur.pending||D.cur.pending.hole!==D.cur.hole)return toast('Nothing marked on this hole yet');
+// One tap: GPS fix, measure the last shot, guess the club for this one (change it with one more tap).
+function guessClub(p){
+ if(D.tourn.on)return null; // no club advice in competition: you pick it
+ const inBag=D.bag.filter(c=>c.on);if(!inBag.length)return null;
+ const k=holeKey(D.cur.hole),first=!D.shots.some(s=>s.round===D.cur.round&&s.hole===k)&&!(D.cur.pending&&D.cur.pending.hole===D.cur.hole);
+ if(first&&infoFor(D.cur.nines,D.cur.hole).par>=4){const dr=inBag.find(c=>/driver/i.test(c.name));if(dr)return dr}
+ const g=G();if(g.c){const b=bestClub(yds(p,g.c));if(b)return b.c}
+ return null;
+}
+function sayC(t){if(!t||!D.earOn||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+let busy=false,lastMark=0;
+async function doMark(){
+ if(!D.cur||busy||Date.now()-lastMark<3000)return;busy=true;
  toast('Getting GPS fix…');
- try{const p=await fix();const r=closePrev(p);D.cur.pending=null;save();toast(r||'Too close to measure');renderPend();renderHoleShots();updYards();$('puttCard').scrollIntoView({behavior:'smooth',block:'center'})}
+ try{const p=await fix();lastMark=Date.now();const r=closePrev(p),c=guessClub(p);
+  D.cur.pending={lat:p.lat,lon:p.lon,club:c?c.id:null,hole:D.cur.hole,t:Date.now()};save();
+  const g=G(),d=g.c?Math.round(yds(p,g.c)):null;
+  toast(`${r?r+'. ':''}Marked${c?': '+c.name:''}`);
+  sayC([r?r.split(',')[0]:'',d!=null?`${d} to the middle`:'',c?c.name:''].filter(Boolean).join('. '));
+ }catch(err){toast(err.message);sayC('No GPS fix. Try again.')}
+ busy=false;renderPend();renderHoleShots();updYards();
+}
+async function doGreen(){
+ if(!D.cur)return;
+ if(!D.cur.pending||D.cur.pending.hole!==D.cur.hole){toast('Nothing marked on this hole yet');sayC('Nothing marked on this hole');return}
+ toast('Getting GPS fix…');
+ try{const p=await fix();const r=closePrev(p);D.cur.pending=null;save();toast(r||'Too close to measure');sayC(r?r.split(',')[0]+'. On the green.':'On the green.');
+  renderPend();renderHoleShots();updYards();$('puttCard').scrollIntoView({behavior:'smooth',block:'center'})}
  catch(err){toast(err.message)}
-};
+}
+function sayYards(){const g=G();if(!here||!g.c)return sayC('No yardage yet');const d=Math.round(yds(here,g.c)),b=D.tourn.on?null:bestClub(d);sayC(`${d} to the middle${b?'. '+b.c.name:''}`)}
+$('markBtn').onclick=doMark;
+$('onGreen').onclick=doGreen;
+$('markClubs').onclick=e=>{const b=e.target.closest('button');if(!b||!D.cur.pending)return;D.cur.pending.club=b.dataset.id;save();renderPend()};
+
+// Earbud control: a silent track keeps Chrome's media controls pointed at this app, so an earbud tap reaches it.
+let earAudio=null;
+function silentWav(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+async function earStart(){
+ const ms=navigator.mediaSession;if(!ms){toast('Earbud control is not supported in this browser');$('earOn').checked=false;D.earOn=false;return}
+ earAudio=earAudio||new Audio(silentWav());earAudio.loop=true;
+ try{await earAudio.play()}catch(e){toast('Could not start. Tap the switch again.');$('earOn').checked=false;D.earOn=false;return}
+ ms.metadata=new MediaMetadata({title:'Lefty Caddie',artist:'Tap: mark ball · Double-tap: on green'});
+ const keep=()=>{earAudio.play().catch(()=>{});ms.playbackState='playing'};
+ for(const a of ['play','pause'])try{ms.setActionHandler(a,()=>{keep();doMark()})}catch(e){}
+ try{ms.setActionHandler('nexttrack',()=>{keep();doGreen()})}catch(e){}
+ try{ms.setActionHandler('previoustrack',()=>{keep();sayYards()})}catch(e){}
+ ms.playbackState='playing';wake();
+ $('earTxt').textContent='Earbuds: tap = mark ball · double-tap = on green · triple-tap = yardage. Keep this screen on.';
+ sayC('Earbud control on.');
+}
+function earStop(){if(earAudio)earAudio.pause();const ms=navigator.mediaSession;if(ms)for(const a of ['play','pause','nexttrack','previoustrack'])try{ms.setActionHandler(a,null)}catch(e){}$('earTxt').textContent=''}
+$('earOn').onchange=()=>{D.earOn=$('earOn').checked;save();D.earOn?earStart():earStop()};
 
 async function setGreenHere(kind){
  toast('Getting GPS fix…');
